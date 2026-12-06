@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+import { parseArgs } from "node:util";
+import { defaultDbPath, openDb } from "./index/db.js";
+import { forgetFolder, indexFolder } from "./index/indexer.js";
+import { MARK_END, MARK_START, search, stats } from "./index/search.js";
+import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
+
+const useColor = process.stdout.isTTY === true;
+const bold = (text: string) => (useColor ? `\u001b[1m${text}\u001b[22m` : text);
+const dim = (text: string) => (useColor ? `\u001b[2m${text}\u001b[22m` : text);
+
+function highlight(snippet: string): string {
+  const open = useColor ? "\u001b[1;33m" : "[";
+  const close = useColor ? "\u001b[0m" : "]";
+  return snippet
+    .replaceAll(MARK_START, open)
+    .replaceAll(MARK_END, close)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function help(): void {
+  console.log(`Peek: busca palabras dentro de tus documentos
+
+Uso:
+  peek index <carpeta...>     Indexa (o actualiza) una o varias carpetas
+  peek search <texto>         Busca en el contenido indexado
+  peek forget <carpeta>       Quita una carpeta del índice
+  peek stats                  Muestra qué hay indexado
+
+Opciones:
+  --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
+  --limit <n>        Número máximo de resultados (search, por defecto 20)
+  --ext <lista>      Filtra por extensión, separadas por comas (search), p. ej. docx,pdf
+  --verbose          Muestra cada archivo procesado (index)
+
+Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
+}
+
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      db: { type: "string" },
+      limit: { type: "string" },
+      ext: { type: "string" },
+      verbose: { type: "boolean", default: false },
+      help: { type: "boolean", short: "h", default: false },
+    },
+  });
+  const [command, ...rest] = positionals;
+  if (values.help || !command) {
+    help();
+    return command || values.help ? 0 : 1;
+  }
+  const db = openDb(values.db);
+
+  switch (command) {
+    case "index": {
+      if (!rest.length) {
+        console.error("Indica al menos una carpeta.");
+        return 1;
+      }
+      for (const folder of rest) {
+        const report = await indexFolder(db, folder, {
+          onFile: values.verbose ? (path, status) => console.log(dim(`${status.padEnd(9)} ${path}`)) : undefined,
+        });
+        console.log(
+          `${bold(report.root)}\n  ${report.scanned} archivos: ${report.added} nuevos, ${report.updated} actualizados, ` +
+            `${report.unchanged} sin cambios, ${report.removed} eliminados, ${report.failed} con error`,
+        );
+      }
+      return 0;
+    }
+    case "search": {
+      const query = rest.join(" ");
+      if (!query.trim()) {
+        console.error("Escribe qué quieres buscar.");
+        return 1;
+      }
+      const hits = search(db, query, {
+        limit: values.limit ? Number(values.limit) : undefined,
+        ext: values.ext?.split(",").map((value) => value.trim()).filter(Boolean),
+      });
+      if (!hits.length) {
+        console.log("Sin resultados.");
+        return 0;
+      }
+      for (const hit of hits) {
+        console.log(`${bold(hit.name)}\n  ${dim(hit.path)}\n  ${highlight(hit.snippet)}\n`);
+      }
+      console.log(dim(`${hits.length} resultado${hits.length === 1 ? "" : "s"}`));
+      return 0;
+    }
+    case "forget": {
+      if (!rest[0]) {
+        console.error("Indica la carpeta.");
+        return 1;
+      }
+      console.log(`${forgetFolder(db, rest[0])} archivos quitados del índice.`);
+      return 0;
+    }
+    case "stats": {
+      const info = stats(db);
+      console.log(`${info.files} archivos indexados (${info.failed} con error)`);
+      for (const root of info.roots) console.log(`  ${root.files}\t${root.root}`);
+      return 0;
+    }
+    default:
+      console.error(`Comando desconocido: ${command}`);
+      help();
+      return 1;
+  }
+}
+
+main().then(
+  (code) => process.exit(code),
+  (error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  },
+);
