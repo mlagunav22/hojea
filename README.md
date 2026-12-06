@@ -1,0 +1,89 @@
+# Peek
+
+Buscador de documentos por contenido para Windows. Escribes una palabra, por ejemplo un nombre, y te dice en qué archivos aparece **por dentro**: Word, Excel, PowerPoint, PDF y más. Todo ocurre en tu ordenador, sin subir nada a ninguna parte.
+
+> *Peek*: en inglés, echar un vistazo rápido al interior de algo.
+
+## Para qué sirve
+
+El buscador de Windows localiza archivos por nombre y falla a menudo con el contenido. Peek lee el texto de tus documentos, lo guarda en un índice local y responde en milisegundos.
+
+```
+$ peek search pepito perez
+
+informe.docx
+  C:\Documentos\informe.docx
+  El cliente [Pepito] [Pérez] solicitó una revisión del contrato de mantenimiento…
+
+1 resultado
+```
+
+## Qué hace hoy
+
+- Lee **.docx, .xlsx, .pptx, .pdf, .odt/.ods/.odp, .txt, .md, .csv, .html y .json**.
+- En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
+- Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
+- Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
+- Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
+- **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
+- Si un archivo está corrupto, lo anota y sigue con el resto.
+
+## Cómo funciona
+
+```
+carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄── búsqueda
+             (mtime y      (un lector       (índice de       (BM25, prefijos,
+              tamaño)       por formato)     texto completo)   fragmentos)
+```
+
+- `src/extractors`: un lector por formato. Los formatos de Office son archivos zip con XML, así que se leen sin Office instalado.
+- `src/index`: recorrido de carpetas, base de datos y búsqueda.
+- `src/cli.ts`: línea de comandos para usarlo ya.
+
+El índice vive en `%APPDATA%\Peek\index.db` en Windows y en `~/.local/share/peek/index.db` en Linux. Se puede cambiar con `--db` o con la variable `PEEK_DB`.
+
+## Uso
+
+Requiere Node.js 20 o superior.
+
+```bash
+npm install
+npm run peek -- index "C:\Users\tu-usuario\Documents"
+npm run peek -- search pepito
+npm run peek -- search "ciudad real" --ext docx,xlsx
+npm run peek -- stats
+```
+
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`. Opciones: `--db`, `--limit`, `--ext`, `--verbose`.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Cubren cada lector sobre archivos reales de ejemplo (`test/fixtures`), la búsqueda sin tildes, el indexado incremental, los archivos corruptos y las carpetas que se ignoran. En GitHub se ejecutan en Windows y Linux.
+
+## Hoja de ruta
+
+Se sigue en el tablero de GitHub Projects del repositorio.
+
+- [x] Lectores de texto para Office, PDF y texto plano
+- [x] Índice SQLite FTS5 con ranking
+- [x] Búsqueda sin tildes ni mayúsculas
+- [ ] Vigilante de carpetas que reindexa al guardar un archivo
+- [ ] Tolerancia a erratas (`pepit0` → "Pepito")
+- [ ] Interfaz de escritorio con resultados y vista previa
+- [ ] Abrir el archivo o su carpeta desde el resultado
+- [ ] OCR para PDF escaneados
+- [ ] Instalador para Windows
+
+## Límites conocidos
+
+- Los formatos antiguos de Office (`.doc`, `.xls`, `.ppt`) aún no se leen.
+- Los PDF que son solo imágenes no tienen texto que extraer hasta que exista el OCR.
+- Los archivos de más de 100 MB se saltan.
+
+## Licencia
+
+MIT

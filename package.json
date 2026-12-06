@@ -1,0 +1,32 @@
+{
+  "name": "peek",
+  "version": "0.1.0",
+  "description": "Buscador de documentos por contenido para Windows: encuentra palabras dentro de Word, Excel, PowerPoint y PDF.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "peek": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "peek": "tsx src/cli.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "fflate": "^0.8.3",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
