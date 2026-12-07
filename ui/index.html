@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="peek-token" content="__PEEK_TOKEN__">
+  <title>Peek</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8"></rect>
+        <circle cx="14" cy="14" r="6"></circle>
+        <path d="M19 19l6 6"></path>
+      </svg>
+      <span class="brand-name">Peek</span>
+    </div>
+    <div class="top-right">
+      <span id="stats" class="stats" aria-live="polite"></span>
+      <button id="open-index" class="btn" type="button">Indexar carpeta</button>
+    </div>
+  </header>
+
+  <main>
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+      <input id="q" type="search" placeholder="Busca dentro de tus documentos…  (pulsa / para escribir)" spellcheck="false" aria-label="Buscar en el contenido de tus documentos" autofocus>
+    </form>
+
+    <div id="filters" class="filters" role="group" aria-label="Filtrar por tipo de archivo"></div>
+
+    <p id="summary" class="summary" aria-live="polite"></p>
+    <ol id="results" class="results"></ol>
+    <section id="empty" class="empty" hidden></section>
+  </main>
+
+  <dialog id="index-dialog" class="dialog">
+    <form id="index-form" method="dialog">
+      <h2>Indexar una carpeta</h2>
+      <p class="hint">Escribe la ruta de la carpeta con tus documentos. Peek leerá Word, Excel, PowerPoint, PDF y texto, y solo volverá a procesar lo que cambie.</p>
+      <label for="folder">Ruta de la carpeta</label>
+      <input id="folder" type="text" placeholder="C:\Users\Marina\Documents" spellcheck="false" required>
+      <p id="index-status" class="status" aria-live="polite"></p>
+      <h3>Carpetas indexadas</h3>
+      <ul id="roots" class="roots"></ul>
+      <div class="actions">
+        <button id="close-index" class="btn ghost" type="button">Cerrar</button>
+        <button id="run-index" class="btn primary" type="submit">Indexar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

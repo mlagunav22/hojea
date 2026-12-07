@@ -27,6 +27,7 @@ informe.docx
 - Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
+- **Interfaz en el navegador** (`peek ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
 
 ## Cómo funciona
 
@@ -38,13 +39,14 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 
 - `src/extractors`: un lector por formato. Los formatos de Office son archivos zip con XML, así que se leen sin Office instalado.
 - `src/index`: recorrido de carpetas, base de datos y búsqueda.
+- `src/ui` y `ui/`: servidor local y página de la interfaz (HTML, CSS y JS sin dependencias).
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
 El índice vive en `%APPDATA%\Peek\index.db` en Windows y en `~/.local/share/peek/index.db` en Linux. Se puede cambiar con `--db` o con la variable `PEEK_DB`.
 
 ## Uso
 
-Requiere Node.js 20 o superior.
+Requiere Node.js 22 o superior.
 
 ```bash
 npm install
@@ -52,9 +54,16 @@ npm run peek -- index "C:\Users\tu-usuario\Documents"
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
 npm run peek -- stats
+npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`. Opciones: `--db`, `--limit`, `--ext`, `--verbose`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--verbose`, `--port`, `--no-open`.
+
+### Interfaz
+
+`peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
+
+Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta.
 
 ## Pruebas
 
@@ -73,7 +82,8 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Búsqueda sin tildes ni mayúsculas
 - [ ] Vigilante de carpetas que reindexa al guardar un archivo
 - [ ] Tolerancia a erratas (`pepit0` → "Pepito")
-- [ ] Interfaz de escritorio con resultados y vista previa
+- [x] Interfaz local en el navegador (`peek ui`)
+- [ ] Ventana de escritorio propia con vista previa del documento
 - [ ] Abrir el archivo o su carpeta desde el resultado
 - [ ] OCR para PDF escaneados
 - [ ] Instalador para Windows

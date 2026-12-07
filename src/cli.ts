@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { defaultDbPath, openDb } from "./index/db.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
 import { MARK_END, MARK_START, search, stats } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
+import { startUiServer } from "./ui/server.js";
 
 const useColor = process.stdout.isTTY === true;
 const bold = (text: string) => (useColor ? `\u001b[1m${text}\u001b[22m` : text);
@@ -19,6 +21,18 @@ function highlight(snippet: string): string {
     .trim();
 }
 
+function openInBrowser(url: string): void {
+  const [command, args]: [string, string[]] =
+    process.platform === "win32"
+      ? ["cmd", ["/c", "start", "", url]]
+      : process.platform === "darwin"
+        ? ["open", [url]]
+        : ["xdg-open", [url]];
+  const child = spawn(command, args, { stdio: "ignore", detached: true });
+  child.on("error", () => console.log(dim("No se pudo abrir el navegador: abre la dirección a mano.")));
+  child.unref();
+}
+
 function help(): void {
   console.log(`Peek: busca palabras dentro de tus documentos
 
@@ -27,12 +41,15 @@ Uso:
   peek search <texto>         Busca en el contenido indexado
   peek forget <carpeta>       Quita una carpeta del índice
   peek stats                  Muestra qué hay indexado
+  peek ui                     Abre la interfaz en el navegador
 
 Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
   --limit <n>        Número máximo de resultados (search, por defecto 20)
   --ext <lista>      Filtra por extensión, separadas por comas (search), p. ej. docx,pdf
   --verbose          Muestra cada archivo procesado (index)
+  --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
+  --no-open          No abre el navegador automáticamente (ui)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
 }
@@ -45,6 +62,8 @@ async function main(): Promise<number> {
       limit: { type: "string" },
       ext: { type: "string" },
       verbose: { type: "boolean", default: false },
+      port: { type: "string" },
+      "no-open": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -104,6 +123,23 @@ async function main(): Promise<number> {
       const info = stats(db);
       console.log(`${info.files} archivos indexados (${info.failed} con error)`);
       for (const root of info.roots) console.log(`  ${root.files}\t${root.root}`);
+      return 0;
+    }
+    case "ui": {
+      const port = values.port ? Number(values.port) : 0;
+      if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        console.error("El puerto no es válido.");
+        return 1;
+      }
+      const server = await startUiServer({ db, port });
+      console.log(`Peek está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
+      if (!values["no-open"]) openInBrowser(server.url);
+      await new Promise<void>((done) => {
+        process.once("SIGINT", done);
+        process.once("SIGTERM", done);
+      });
+      await server.close();
+      db.close();
       return 0;
     }
     default:
