@@ -22,6 +22,7 @@ informe.docx
 
 - Lee **Word, Excel y PowerPoint** (`.docx/.xlsx/.pptx` y también los antiguos `.doc/.xls/.ppt`), **OpenDocument** (`.odt/.ods/.odp`), **PDF**, **correos** (`.eml` y `.msg` de Outlook), el contenido de los **`.zip`** y texto (`.txt`, `.md`, `.csv`, `.html`, `.json`, `.log`).
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
+- Busca también por el **nombre del archivo y de sus carpetas**, de cualquier formato (también imágenes, vídeos o programas, de los que solo guarda el nombre).
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
 - Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
 - **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
@@ -123,6 +124,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Interfaz local en el navegador (`peek ui`)
 - [x] Ventana de escritorio propia (Electron)
 - [x] Abrir el archivo o su carpeta desde el resultado
+- [x] Buscar también por nombre de archivo y de carpeta
 - [x] OCR para PDF escaneados
 - [x] Instalador para Windows (`npm run dist`)
 - [ ] Vista previa del documento dentro de la ventana
@@ -132,7 +134,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR.
 - Los archivos cifrados con contraseña no se pueden leer y se anotan como error.
 - Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
-- Los archivos de más de 100 MB se saltan.
+- De los archivos de más de 100 MB solo se guarda el nombre: no se lee su contenido.
 
 ## Licencia
 

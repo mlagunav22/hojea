@@ -82,6 +82,11 @@ function el(tag, className, text) {
 function renderSnippet(snippet) {
   const paragraph = el("p", "snippet");
   const clean = snippet.replace(/\s+/g, " ").trim();
+  if (!clean) {
+    paragraph.classList.add("muted");
+    paragraph.textContent = "Coincide con el nombre o la carpeta del archivo";
+    return paragraph;
+  }
   let open = false;
   for (const part of clean.split(/([\u0001\u0002])/)) {
     if (part === MARK_START) open = true;

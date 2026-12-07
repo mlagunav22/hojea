@@ -6,6 +6,8 @@ export interface FoundFile {
   path: string;
   size: number;
   mtimeMs: number;
+  /** Peek sabe leer su contenido. Si no, solo se indexa su nombre y su carpeta. */
+  readable: boolean;
 }
 
 export interface ScanOptions {
@@ -22,8 +24,14 @@ export const DEFAULT_IGNORED_DIRS = new Set([
 
 export const DEFAULT_MAX_FILE_SIZE = 100 * 1024 * 1024;
 
-function skipName(name: string): boolean {
-  return name.startsWith(".") || name.startsWith("~$");
+const JUNK_FILES = new Set(["thumbs.db", "desktop.ini", "ehthumbs.db"]);
+
+export function skipName(name: string): boolean {
+  return name.startsWith(".") || name.startsWith("~$") || JUNK_FILES.has(name.toLowerCase());
+}
+
+export function isReadable(name: string, size: number, maxFileSize: number = DEFAULT_MAX_FILE_SIZE): boolean {
+  return isSupported(name) && size <= maxFileSize;
 }
 
 export async function* scan(
@@ -45,12 +53,15 @@ export async function* scan(
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!ignored.has(entry.name)) yield* walk(full);
-      } else if (entry.isFile() && isSupported(entry.name)) {
+      } else if (entry.isFile()) {
         try {
           const info = await stat(full);
-          if (info.size <= maxFileSize) {
-            yield { path: full, size: info.size, mtimeMs: Math.floor(info.mtimeMs) };
-          }
+          yield {
+            path: full,
+            size: info.size,
+            mtimeMs: Math.floor(info.mtimeMs),
+            readable: isReadable(entry.name, info.size, maxFileSize),
+          };
         } catch {
           continue;
         }

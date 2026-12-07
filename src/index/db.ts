@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
+import { searchableName } from "./names.js";
 
 export type Db = Database.Database;
 
@@ -49,5 +50,14 @@ function migrate(db: Db): void {
   if (!columns.some((column) => column.name === "needs_ocr")) {
     // 1 = PDF con páginas de solo imagen que se indexó sin OCR: se releerá cuando se active.
     db.exec("ALTER TABLE files ADD COLUMN needs_ocr INTEGER NOT NULL DEFAULT 0");
+  }
+  if ((db.pragma("user_version", { simple: true }) as number) < 1) {
+    // Versión 1: el nombre indexado incluye también las carpetas. Se actualiza sin tocar el texto de los documentos.
+    const rows = db.prepare("SELECT id, root, path FROM files").all() as { id: number; root: string; path: string }[];
+    const rename = db.prepare("UPDATE fts SET name = ? WHERE rowid = ?");
+    db.transaction(() => {
+      for (const row of rows) rename.run(searchableName(row.root, row.path), row.id);
+    })();
+    db.pragma("user_version = 1");
   }
 }

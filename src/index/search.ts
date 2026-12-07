@@ -113,7 +113,8 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
   const rows = db
     .prepare(
       `SELECT f.path, f.name, f.ext, f.size, f.mtime_ms AS mtimeMs,
-              snippet(fts, 1, '${MARK_START}', '${MARK_END}', '…', 18) AS snippet,
+              snippet(fts, 1, '${MARK_START}', '${MARK_END}', '…', 18) AS bodySnippet,
+              snippet(fts, 0, '${MARK_START}', '${MARK_END}', '…', 18) AS nameSnippet,
               bm25(fts, 5.0, 1.0) AS rank
          FROM fts
          JOIN files f ON f.id = fts.rowid
@@ -121,8 +122,17 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
         ORDER BY rank
         LIMIT @limit`,
     )
-    .all(params) as (Omit<SearchHit, "score"> & { rank: number })[];
-  return rows.map(({ rank, ...hit }) => ({ ...hit, score: -rank }));
+    .all(params) as (Omit<SearchHit, "score" | "snippet"> & {
+    rank: number;
+    bodySnippet: string;
+    nameSnippet: string;
+  })[];
+  return rows.map(({ rank, bodySnippet, nameSnippet, ...hit }) => ({
+    ...hit,
+    // Si la coincidencia no está en el contenido, se enseña la del nombre o la carpeta.
+    snippet: bodySnippet.includes(MARK_START) || !nameSnippet.includes(MARK_START) ? bodySnippet : "",
+    score: -rank,
+  }));
 }
 
 export interface IndexStats {

@@ -1,7 +1,6 @@
 import { watch, type FSWatcher } from "node:fs";
 import { stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { isSupported } from "./extractors/index.js";
 import type { Db } from "./index/db.js";
 import { indexFile, removePath, type FileStatus } from "./index/indexer.js";
 import { DEFAULT_IGNORED_DIRS, scan } from "./index/scanner.js";
@@ -107,8 +106,6 @@ export function createWatcher(db: Db, options: WatcherOptions = {}): Watcher {
           if (!filename) return schedule(root, "");
           const full = isAbsolute(filename.toString()) ? filename.toString() : join(root, filename.toString());
           if (ignorable(root, full)) return;
-          // Archivos sueltos: solo los formatos que Peek sabe leer. Sin extensión puede ser una carpeta.
-          if (/\.[^\\/.]+$/.test(full) && !isSupported(full)) return;
           schedule(root, full);
         });
         handle.on("error", (error) => {

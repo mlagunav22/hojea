@@ -157,9 +157,11 @@ describe("indexado incremental", () => {
     expect(search(db, "secreto")).toEqual([]);
   });
 
-  it("deja de indexar un archivo demasiado grande", async () => {
+  it("no lee el contenido de un archivo demasiado grande, pero sí lo encuentra por el nombre", async () => {
     const report = await indexFolder(db, folder, { maxFileSize: 1000 });
-    expect(report.scanned).toBe(1);
+    expect(report.scanned).toBe(5);
+    expect(search(db, "ramirez")).toEqual([]);
+    expect(search(db, "contrato").map((hit) => hit.name)).toEqual(["contrato.pdf"]);
   });
 
   it("olvida una carpeta entera", async () => {

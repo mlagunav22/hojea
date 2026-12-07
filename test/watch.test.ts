@@ -52,13 +52,21 @@ describe("actualización de un solo archivo", () => {
     expect(names("lobo")).toEqual([]);
   });
 
-  it("ignora archivos ocultos, temporales y formatos no soportados", async () => {
-    for (const name of [".oculto.txt", "~$borrador.txt", "programa.exe"]) {
+  it("ignora archivos ocultos, temporales y basura del sistema", async () => {
+    for (const name of [".oculto.txt", "~$borrador.txt", "Thumbs.db"]) {
       const file = join(folder, name);
       writeFileSync(file, "secreto");
       expect(await indexFile(db, folder, file)).toBe("skipped");
     }
     expect(stats(db).files).toBe(1);
+  });
+
+  it("de un formato que no sabe leer solo guarda el nombre", async () => {
+    const file = join(folder, "programa.exe");
+    writeFileSync(file, "secreto");
+    expect(await indexFile(db, folder, file)).toBe("added");
+    expect(names("programa")).toEqual(["programa.exe"]);
+    expect(names("secreto")).toEqual([]);
   });
 
   it("quita del índice todo lo que cuelga de una carpeta, y solo eso", async () => {

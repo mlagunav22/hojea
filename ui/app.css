@@ -127,6 +127,7 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .action:first-child { color: var(--text); border-color: var(--accent); }
 .result-path { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .snippet { margin: 8px 0 0; overflow-wrap: anywhere; }
+.snippet.muted { color: var(--muted); font-style: italic; }
 .snippet mark { background: var(--mark-bg); color: var(--mark-text); border-radius: 3px; padding: 0 2px; }
 .meta { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 
