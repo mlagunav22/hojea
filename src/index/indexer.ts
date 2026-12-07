@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import { basename, extname, resolve, sep } from "node:path";
-import { DEFAULT_MAX_CHARS, extractText } from "../extractors/index.js";
+import { DEFAULT_MAX_CHARS, extractDocument } from "../extractors/index.js";
 import type { Db } from "./db.js";
 import { DEFAULT_MAX_FILE_SIZE, scan, type ScanOptions } from "./scanner.js";
 import { isSupported } from "../extractors/index.js";
@@ -17,6 +17,8 @@ export interface IndexReport {
 
 export interface IndexOptions extends Partial<ScanOptions> {
   maxChars?: number;
+  /** Lee con OCR los PDF escaneados (más lento). */
+  ocr?: boolean;
   onFile?: (path: string, status: "added" | "updated" | "unchanged" | "failed") => void;
 }
 
@@ -43,20 +45,20 @@ export async function indexFolder(
   const maxChars = options.maxChars ?? DEFAULT_MAX_CHARS;
   const seen = new Set<string>();
 
-  const lookup = db.prepare("SELECT id, size, mtime_ms FROM files WHERE path = ?");
+  const lookup = db.prepare("SELECT id, size, mtime_ms, needs_ocr FROM files WHERE path = ?");
   const insertFile = db.prepare(
-    `INSERT INTO files (path, root, name, ext, size, mtime_ms, indexed_at, error)
-     VALUES (@path, @root, @name, @ext, @size, @mtimeMs, @indexedAt, @error)`,
+    `INSERT INTO files (path, root, name, ext, size, mtime_ms, indexed_at, error, needs_ocr)
+     VALUES (@path, @root, @name, @ext, @size, @mtimeMs, @indexedAt, @error, @needsOcr)`,
   );
   const updateFile = db.prepare(
     `UPDATE files SET root = @root, name = @name, ext = @ext, size = @size,
-       mtime_ms = @mtimeMs, indexed_at = @indexedAt, error = @error WHERE id = @id`,
+       mtime_ms = @mtimeMs, indexed_at = @indexedAt, error = @error, needs_ocr = @needsOcr WHERE id = @id`,
   );
   const deleteFts = db.prepare("DELETE FROM fts WHERE rowid = ?");
   const insertFts = db.prepare("INSERT INTO fts (rowid, name, body) VALUES (?, ?, ?)");
 
   const save = db.transaction(
-    (file: { path: string; size: number; mtimeMs: number }, existingId: number | null, body: string, error: string | null) => {
+    (file: { path: string; size: number; mtimeMs: number }, existingId: number | null, body: string, error: string | null, needsOcr: boolean) => {
       const row = {
         path: file.path,
         root,
@@ -66,6 +68,7 @@ export async function indexFolder(
         mtimeMs: file.mtimeMs,
         indexedAt: Date.now(),
         error,
+        needsOcr: needsOcr ? 1 : 0,
       };
       let id: number;
       if (existingId === null) {
@@ -83,21 +86,29 @@ export async function indexFolder(
     report.scanned++;
     seen.add(file.path);
     const existing = lookup.get(file.path) as
-      | { id: number; size: number; mtime_ms: number }
+      | { id: number; size: number; mtime_ms: number; needs_ocr: number }
       | undefined;
-    if (existing && existing.size === file.size && existing.mtime_ms === file.mtimeMs) {
+    if (
+      existing &&
+      existing.size === file.size &&
+      existing.mtime_ms === file.mtimeMs &&
+      !(options.ocr && existing.needs_ocr)
+    ) {
       report.unchanged++;
       options.onFile?.(file.path, "unchanged");
       continue;
     }
     let body = "";
     let error: string | null = null;
+    let needsOcr = false;
     try {
-      body = (await extractText(file.path, maxChars)) ?? "";
+      const extracted = await extractDocument(file.path, { maxChars, ocr: options.ocr });
+      body = extracted?.text ?? "";
+      needsOcr = extracted?.needsOcr ?? false;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     }
-    save(file, existing?.id ?? null, body, error);
+    save(file, existing?.id ?? null, body, error, needsOcr);
     if (error) {
       report.failed++;
       options.onFile?.(file.path, "failed");
@@ -172,7 +183,7 @@ export async function indexFile(
   db: Db,
   root: string,
   filePath: string,
-  options: Pick<IndexOptions, "maxChars" | "maxFileSize"> = {},
+  options: Pick<IndexOptions, "maxChars" | "maxFileSize" | "ocr"> = {},
 ): Promise<FileStatus> {
   const path = resolve(filePath);
   const info = await stat(path).catch(() => null);
@@ -186,15 +197,25 @@ export async function indexFile(
   if (!usable) return removePath(db, path) > 0 ? "removed" : "skipped";
 
   const mtimeMs = Math.floor(info.mtimeMs);
-  const existing = db.prepare("SELECT id, size, mtime_ms FROM files WHERE path = ?").get(path) as
-    | { id: number; size: number; mtime_ms: number }
+  const existing = db.prepare("SELECT id, size, mtime_ms, needs_ocr FROM files WHERE path = ?").get(path) as
+    | { id: number; size: number; mtime_ms: number; needs_ocr: number }
     | undefined;
-  if (existing && existing.size === info.size && existing.mtime_ms === mtimeMs) return "unchanged";
+  if (
+    existing &&
+    existing.size === info.size &&
+    existing.mtime_ms === mtimeMs &&
+    !(options.ocr && existing.needs_ocr)
+  ) {
+    return "unchanged";
+  }
 
   let body = "";
   let error: string | null = null;
+  let needsOcr = false;
   try {
-    body = (await extractText(path, options.maxChars ?? DEFAULT_MAX_CHARS)) ?? "";
+    const extracted = await extractDocument(path, { maxChars: options.maxChars ?? DEFAULT_MAX_CHARS, ocr: options.ocr });
+    body = extracted?.text ?? "";
+    needsOcr = extracted?.needsOcr ?? false;
   } catch (cause) {
     error = cause instanceof Error ? cause.message : String(cause);
   }
@@ -207,6 +228,7 @@ export async function indexFile(
     mtimeMs,
     indexedAt: Date.now(),
     error,
+    needsOcr: needsOcr ? 1 : 0,
   };
   db.transaction(() => {
     let id: number;
@@ -214,15 +236,15 @@ export async function indexFile(
       id = existing.id;
       db.prepare(
         `UPDATE files SET root = @root, name = @name, ext = @ext, size = @size,
-           mtime_ms = @mtimeMs, indexed_at = @indexedAt, error = @error WHERE id = @id`,
+           mtime_ms = @mtimeMs, indexed_at = @indexedAt, error = @error, needs_ocr = @needsOcr WHERE id = @id`,
       ).run({ ...row, id });
       db.prepare("DELETE FROM fts WHERE rowid = ?").run(id);
     } else {
       id = Number(
         db
           .prepare(
-            `INSERT INTO files (path, root, name, ext, size, mtime_ms, indexed_at, error)
-             VALUES (@path, @root, @name, @ext, @size, @mtimeMs, @indexedAt, @error)`,
+            `INSERT INTO files (path, root, name, ext, size, mtime_ms, indexed_at, error, needs_ocr)
+             VALUES (@path, @root, @name, @ext, @size, @mtimeMs, @indexedAt, @error, @needsOcr)`,
           )
           .run(row).lastInsertRowid,
       );

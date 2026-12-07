@@ -24,6 +24,7 @@ const els = {
   dialog: $("index-dialog"),
   indexForm: $("index-form"),
   folder: $("folder"),
+  ocr: $("ocr"),
   runIndex: $("run-index"),
   closeIndex: $("close-index"),
   indexStatus: $("index-status"),
@@ -220,6 +221,7 @@ function renderFilters() {
 async function loadStats() {
   const info = await api("/api/stats");
   indexedFiles = info.files;
+  if (!els.dialog.open) els.ocr.checked = Boolean(info.ocr);
   els.stats.textContent = info.files
     ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}${info.watching?.length ? " · al día" : ""}`
     : "";
@@ -264,7 +266,7 @@ els.indexForm.addEventListener("submit", async (event) => {
     const report = await api("/api/index", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ folder: els.folder.value }),
+      body: JSON.stringify({ folder: els.folder.value, ocr: els.ocr.checked }),
     });
     setStatus(
       `Listo: ${report.scanned} archivos revisados, ${report.added} nuevos, ${report.updated} actualizados, ${report.failed} con error.`,

@@ -15,6 +15,8 @@ export interface WatchEvent {
 export interface WatcherOptions {
   /** Espera tras el último cambio antes de reindexar (por defecto 800 ms). */
   debounceMs?: number;
+  /** Lee con OCR los PDF escaneados que aparezcan o cambien. */
+  ocr?: boolean;
   onChange?: (event: WatchEvent) => void;
   onError?: (error: Error, root: string) => void;
 }
@@ -54,14 +56,14 @@ export function createWatcher(db: Db, options: WatcherOptions = {}): Watcher {
       return;
     }
     if (info.isDirectory()) {
-      for await (const found of scan(path)) emit(root, found.path, await indexFile(db, root, found.path));
+      for await (const found of scan(path)) emit(root, found.path, await indexFile(db, root, found.path, { ocr: options.ocr }));
       return;
     }
-    emit(root, path, await indexFile(db, root, path));
+    emit(root, path, await indexFile(db, root, path, { ocr: options.ocr }));
   }
 
   async function rescan(root: string): Promise<void> {
-    for await (const found of scan(root)) emit(root, found.path, await indexFile(db, root, found.path));
+    for await (const found of scan(root)) emit(root, found.path, await indexFile(db, root, found.path, { ocr: options.ocr }));
     const stored = db.prepare("SELECT path FROM files WHERE root = ?").all(root) as { path: string }[];
     for (const row of stored) {
       if (!(await stat(row.path).catch(() => null))) {

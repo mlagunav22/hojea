@@ -18,6 +18,8 @@ export interface UiServerOptions {
   assetsDir?: string;
   /** Abre un archivo o lo muestra en su carpeta. Se puede sustituir en las pruebas. */
   opener?: (path: string, mode: OpenMode) => Promise<void>;
+  /** Si está activado, indexar carpetas desde la página lee también los PDF escaneados con OCR. */
+  ocr?: boolean;
   /** Carpetas que se están vigilando, para mostrarlas en las estadísticas. */
   watching?: () => string[];
   /** Se llama tras indexar una carpeta desde la página (para empezar a vigilarla). */
@@ -154,7 +156,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     }
 
     if (req.method === "GET" && url.pathname === "/api/stats") {
-      sendJson(res, 200, { ...stats(db), indexing, watching: options.watching?.() ?? [], extensions: SUPPORTED_EXTENSIONS });
+      sendJson(res, 200, { ...stats(db), indexing, watching: options.watching?.() ?? [], ocr: options.ocr ?? false, extensions: SUPPORTED_EXTENSIONS });
       return;
     }
 
@@ -178,7 +180,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
       }
       indexing = true;
       try {
-        const report = await indexFolder(db, target);
+        const report = await indexFolder(db, target, { ocr: typeof body.ocr === "boolean" ? body.ocr : (options.ocr ?? false) });
         options.onIndexed?.(target);
         sendJson(res, 200, report);
       } finally {

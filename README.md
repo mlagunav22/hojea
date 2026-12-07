@@ -61,7 +61,17 @@ npm run peek -- watch "C:\Users\tu-usuario\Documents"
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+
+### PDF escaneados (OCR)
+
+Un PDF escaneado es solo una imagen, así que no tiene texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek dibuja las páginas sin texto y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
+
+```bash
+npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
+```
+
+Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, los PDF escaneados se anotan y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite.
 
 ### Interfaz
 
@@ -89,13 +99,13 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Interfaz local en el navegador (`peek ui`)
 - [ ] Ventana de escritorio propia con vista previa del documento
 - [x] Abrir el archivo o su carpeta desde el resultado
-- [ ] OCR para PDF escaneados
+- [x] OCR para PDF escaneados
 - [ ] Instalador para Windows
 
 ## Límites conocidos
 
 - Los formatos antiguos de Office (`.doc`, `.xls`, `.ppt`) aún no se leen.
-- Los PDF que son solo imágenes no tienen texto que extraer hasta que exista el OCR.
+- Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
 - Los archivos de más de 100 MB se saltan.
 
 ## Licencia

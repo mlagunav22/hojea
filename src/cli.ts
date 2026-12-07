@@ -54,6 +54,7 @@ Opciones:
   --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
   --no-open          No abre el navegador automáticamente (ui)
   --no-watch         No vigila las carpetas indexadas (ui)
+  --ocr              Lee con OCR los PDF escaneados, en español e inglés (index, watch, ui; más lento)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
 }
@@ -70,6 +71,7 @@ async function main(): Promise<number> {
       port: { type: "string" },
       "no-open": { type: "boolean", default: false },
       "no-watch": { type: "boolean", default: false },
+      ocr: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -88,6 +90,7 @@ async function main(): Promise<number> {
       }
       for (const folder of rest) {
         const report = await indexFolder(db, folder, {
+          ocr: values.ocr,
           onFile: values.verbose ? (path, status) => console.log(dim(`${status.padEnd(9)} ${path}`)) : undefined,
         });
         console.log(
@@ -143,11 +146,12 @@ async function main(): Promise<number> {
         console.error("El puerto no es válido.");
         return 1;
       }
-      const watcher = values["no-watch"] ? null : createWatcher(db);
+      const watcher = values["no-watch"] ? null : createWatcher(db, { ocr: values.ocr });
       for (const { root } of stats(db).roots) watcher?.add(root);
       const server = await startUiServer({
         db,
         port,
+        ocr: values.ocr,
         watching: () => watcher?.roots() ?? [],
         onIndexed: (root) => void watcher?.add(root),
       });
@@ -164,10 +168,11 @@ async function main(): Promise<number> {
     }
     case "watch": {
       for (const folder of rest) {
-        const report = await indexFolder(db, folder);
+        const report = await indexFolder(db, folder, { ocr: values.ocr });
         console.log(`${bold(report.root)}\n  ${report.scanned} archivos revisados`);
       }
       const watcher = createWatcher(db, {
+        ocr: values.ocr,
         onChange: ({ path, status }) => console.log(dim(`${status.padEnd(9)} ${path}`)),
         onError: (error, root) => console.error(`No se pudo vigilar ${root}: ${error.message}`),
       });

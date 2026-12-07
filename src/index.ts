@@ -1,4 +1,5 @@
-export { extractText, isSupported, SUPPORTED_EXTENSIONS } from "./extractors/index.js";
+export { extractText, extractDocument, isSupported, SUPPORTED_EXTENSIONS, type Extracted, type ExtractOptions } from "./extractors/index.js";
+export { terminateOcr } from "./extractors/ocr.js";
 export { openDb, defaultDbPath, type Db } from "./index/db.js";
 export { indexFolder, indexFile, removePath, forgetFolder, type IndexReport, type IndexOptions } from "./index/indexer.js";
 export {
