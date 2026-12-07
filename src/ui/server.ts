@@ -130,7 +130,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     if (req.method === "GET" && url.pathname in STATIC_FILES) {
       const asset = STATIC_FILES[url.pathname];
       let content = await readFile(resolve(assetsDir, asset.file), "utf8");
-      if (asset.file === "index.html") content = content.replace("__PEEK_TOKEN__", token);
+      if (asset.file === "index.html") content = content.replace("__HOJEA_TOKEN__", token);
       res.writeHead(200, {
         "content-type": asset.type,
         "cache-control": "no-store",
@@ -146,7 +146,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
       sendJson(res, 404, { error: "No encontrado" });
       return;
     }
-    if (!sameToken(req.headers["x-peek-token"] as string | undefined, token)) {
+    if (!sameToken(req.headers["x-hojea-token"] as string | undefined, token)) {
       sendJson(res, 401, { error: "Falta el token de sesión" });
       return;
     }

@@ -11,8 +11,8 @@ let db: Db;
 let server: UiServer;
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "peek-browse-"));
-  other = mkdtempSync(join(tmpdir(), "peek-browse2-"));
+  root = mkdtempSync(join(tmpdir(), "hojea-browse-"));
+  other = mkdtempSync(join(tmpdir(), "hojea-browse2-"));
   const write = (path: string, body: string, date: Date) => {
     mkdirSync(join(path, ".."), { recursive: true });
     writeFileSync(path, body);
@@ -98,12 +98,12 @@ describe("explorador: contenido de una carpeta", () => {
 
   it("devuelve null para una carpeta sin nada indexado", () => {
     expect(browseFolder(db, join(root, "no-existe"))).toBeNull();
-    expect(browseFolder(db, join(tmpdir(), "peek-sin-indexar"))).toBeNull();
+    expect(browseFolder(db, join(tmpdir(), "hojea-sin-indexar"))).toBeNull();
   });
 });
 
 describe("interfaz: /api/roots y /api/browse", () => {
-  const get = (path: string, token = server.token) => fetch(new URL(path, server.url), { headers: { "x-peek-token": token } });
+  const get = (path: string, token = server.token) => fetch(new URL(path, server.url), { headers: { "x-hojea-token": token } });
 
   it("devuelven las carpetas y el contenido", async () => {
     expect((await (await get("/api/roots")).json()).roots).toHaveLength(2);

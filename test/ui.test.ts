@@ -13,12 +13,12 @@ let folder: string;
 let db: Db;
 let server: UiServer;
 
-const authed = () => ({ "x-peek-token": server.token });
+const authed = () => ({ "x-hojea-token": server.token });
 const get = (path: string, headers: Record<string, string> = authed()) =>
   fetch(new URL(path, server.url), { headers });
 
 beforeAll(async () => {
-  folder = mkdtempSync(join(tmpdir(), "peek-ui-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-ui-"));
   for (const name of ["informe.docx", "datos.xlsx", "contrato.pdf", "notas.txt"]) {
     copyFileSync(join(fixtures, name), join(folder, name));
   }
@@ -39,7 +39,7 @@ describe("interfaz: archivos estáticos", () => {
     const html = await response.text();
     expect(response.status).toBe(200);
     expect(html).toContain(server.token);
-    expect(html).not.toContain("__PEEK_TOKEN__");
+    expect(html).not.toContain("__HOJEA_TOKEN__");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
   });
 
@@ -60,7 +60,7 @@ describe("interfaz: archivos estáticos", () => {
 describe("interfaz: seguridad", () => {
   it("rechaza la API sin token o con un token distinto", async () => {
     expect((await get("/api/stats", {})).status).toBe(401);
-    expect((await get("/api/stats", { "x-peek-token": "otro" })).status).toBe(401);
+    expect((await get("/api/stats", { "x-hojea-token": "otro" })).status).toBe(401);
   });
 
   it("rechaza peticiones con un Host ajeno (DNS rebinding)", async () => {
@@ -170,7 +170,7 @@ describe("abrir archivos desde la interfaz", () => {
   const post = (body: unknown, type = "application/json") =>
     fetch(new URL("/api/open", opening.url), {
       method: "POST",
-      headers: { "x-peek-token": opening.token, "content-type": type },
+      headers: { "x-hojea-token": opening.token, "content-type": type },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
   const indexed = () => join(folder, "notas.txt");

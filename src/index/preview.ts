@@ -32,7 +32,7 @@ function highlighted(db: Db, id: number, match: string): string | null {
 }
 
 /**
- * Devuelve el texto que Peek ha indexado de un archivo, con las palabras buscadas marcadas
+ * Devuelve el texto que Hojea ha indexado de un archivo, con las palabras buscadas marcadas
  * (también las de una consulta corregida por errata). Null si el archivo no está en el índice.
  */
 export function previewDocument(db: Db, path: string, query = "", maxChars = DEFAULT_PREVIEW_CHARS): Preview | null {

@@ -47,7 +47,7 @@ describe("búsqueda con filtros", () => {
   const names = (options: Parameters<typeof search>[2]) => search(db, "pepito", options).map((hit) => hit.name).sort();
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), "peek-filtros-"));
+    root = mkdtempSync(join(tmpdir(), "hojea-filtros-"));
     mkdirSync(join(root, "clientes"));
     mkdirSync(join(root, "clientes_viejos"));
     mkdirSync(join(root, "100%_listo"));
@@ -112,12 +112,12 @@ describe("interfaz: filtros en /api/search", () => {
   let server: UiServer;
   const fixtures = join(import.meta.dirname, "fixtures");
   const hits = async (query: string) => {
-    const response = await fetch(new URL(`/api/search?q=pepito&${query}`, server.url), { headers: { "x-peek-token": server.token } });
+    const response = await fetch(new URL(`/api/search?q=pepito&${query}`, server.url), { headers: { "x-hojea-token": server.token } });
     return ((await response.json()) as { hits: { name: string }[] }).hits.map((hit) => hit.name).sort();
   };
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), "peek-api-filtros-"));
+    root = mkdtempSync(join(tmpdir(), "hojea-api-filtros-"));
     copyFileSync(join(fixtures, "datos.xlsx"), join(root, "datos.xlsx"));
     copyFileSync(join(fixtures, "notas.txt"), join(root, "notas.txt"));
     db = openDb(":memory:");

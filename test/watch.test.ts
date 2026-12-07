@@ -23,7 +23,7 @@ async function eventually(check: () => boolean, ms = 8000): Promise<void> {
 }
 
 beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), "peek-watch-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-watch-"));
   copyFileSync(join(fixtures, "notas.txt"), join(folder, "notas.txt"));
   db = openDb(":memory:");
   await indexFolder(db, folder);

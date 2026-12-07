@@ -1,4 +1,4 @@
-// Genera correo.msg (un mensaje de Outlook mínimo) con los campos que Peek lee.
+// Genera correo.msg (un mensaje de Outlook mínimo) con los campos que Hojea lee.
 // Uso: node test/fixtures/make-msg.mjs
 import * as CFB from "cfb";
 import { writeFileSync } from "node:fs";

@@ -11,7 +11,7 @@ let folder: string;
 let db: Db;
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "peek-nombres-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-nombres-"));
   mkdirSync(join(folder, "Contratos 2026", "clientes_vip"), { recursive: true });
   copyFileSync(join(fixtures, "contrato.pdf"), join(folder, "Contratos 2026", "clientes_vip", "acuerdo-final.pdf"));
   writeFileSync(join(folder, "vacaciones_playa.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0]));

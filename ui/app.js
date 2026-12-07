@@ -1,6 +1,6 @@
 const MARK_START = "\u0001";
 const MARK_END = "\u0002";
-const token = document.querySelector('meta[name="peek-token"]').content;
+const token = document.querySelector('meta[name="hojea-token"]').content;
 
 const FILTERS = [
   { id: "all", label: "Todo", ext: [] },
@@ -112,7 +112,7 @@ let requestId = 0;
 async function api(path, options = {}) {
   const response = await fetch(path, {
     ...options,
-    headers: { "x-peek-token": token, ...(options.headers ?? {}) },
+    headers: { "x-hojea-token": token, ...(options.headers ?? {}) },
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error ?? `Error ${response.status}`);
@@ -178,7 +178,7 @@ function button(label, onClick, className = "action") {
 
 function remember(key, value) {
   try {
-    localStorage.setItem(`peek.${key}`, String(value));
+    localStorage.setItem(`hojea.${key}`, String(value));
   } catch {
     // Sin almacenamiento: simplemente no se recuerda.
   }
@@ -186,7 +186,7 @@ function remember(key, value) {
 
 function recall(key) {
   try {
-    return localStorage.getItem(`peek.${key}`);
+    return localStorage.getItem(`hojea.${key}`);
   } catch {
     return null;
   }
@@ -606,7 +606,7 @@ async function loadBrowse() {
       renderItems();
       setSummary("");
       if (state.indexedFiles === 0) {
-        showEmpty("Aún no hay nada indexado", ["Peek puede indexar tus carpetas de Documentos, Escritorio, Descargas y OneDrive, o las que elijas, y podrás explorarlas y buscar por lo que hay dentro."], true);
+        showEmpty("Aún no hay nada indexado", ["Hojea puede indexar tus carpetas de Documentos, Escritorio, Descargas y OneDrive, o las que elijas, y podrás explorarlas y buscar por lo que hay dentro."], true);
       }
       return;
     }
@@ -771,7 +771,7 @@ async function showPreview(item) {
         ? `No se pudo leer este archivo al indexarlo: ${preview.error}`
         : preview.needsOcr
           ? "Este archivo es una imagen sin texto leído. Indexa su carpeta con la casilla de OCR para poder verlo aquí."
-          : "Peek no ha guardado texto de este archivo: solo se encuentra por su nombre."
+          : "Hojea no ha guardado texto de este archivo: solo se encuentra por su nombre."
       : "";
     els.pvNote.textContent = note;
     els.pvNote.hidden = !note;
@@ -1158,5 +1158,5 @@ renderTypeChips();
 renderActiveFilters();
 renderCrumbs();
 refreshAll().catch((error) => {
-  setSummary(`No se pudo conectar con Peek: ${error.message}`);
+  setSummary(`No se pudo conectar con Hojea: ${error.message}`);
 });
