@@ -64,3 +64,22 @@ if shutil.which("soffice"):
         check=True,
         capture_output=True,
     )
+
+# PDF escaneado: solo contiene una imagen con texto (no hay capa de texto), para probar el OCR.
+from PIL import Image, ImageDraw, ImageFont
+
+font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 44)
+page = Image.new("L", (1240, 1754), 255)
+draw = ImageDraw.Draw(page)
+for i, line in enumerate([
+    "Factura emitida a Pepito Ramirez",
+    "por servicios de consultoria",
+    "en Ciudad Real el 12 de marzo.",
+]):
+    draw.text((100, 200 + i * 90), line, fill=0, font=font)
+scan = out / "escaneado-tmp.png"
+page.save(scan)
+pdf = canvas.Canvas(str(out / "escaneado.pdf"), pagesize=A4)
+pdf.drawImage(str(scan), 0, 0, width=A4[0], height=A4[1])
+pdf.save()
+scan.unlink()

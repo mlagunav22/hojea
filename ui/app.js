@@ -1,0 +1,301 @@
+const MARK_START = "\u0001";
+const MARK_END = "\u0002";
+const token = document.querySelector('meta[name="peek-token"]').content;
+
+const FILTERS = [
+  { id: "all", label: "Todo", ext: [] },
+  { id: "word", label: "Word", ext: ["docx", "odt"] },
+  { id: "excel", label: "Excel", ext: ["xlsx", "ods"] },
+  { id: "powerpoint", label: "PowerPoint", ext: ["pptx", "odp"] },
+  { id: "pdf", label: "PDF", ext: ["pdf"] },
+  { id: "text", label: "Texto", ext: ["txt", "md", "csv", "log", "json", "html", "htm"] },
+];
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  form: $("search-form"),
+  q: $("q"),
+  filters: $("filters"),
+  summary: $("summary"),
+  results: $("results"),
+  empty: $("empty"),
+  stats: $("stats"),
+  openIndex: $("open-index"),
+  dialog: $("index-dialog"),
+  indexForm: $("index-form"),
+  folder: $("folder"),
+  ocr: $("ocr"),
+  runIndex: $("run-index"),
+  closeIndex: $("close-index"),
+  indexStatus: $("index-status"),
+  roots: $("roots"),
+  toast: $("toast"),
+};
+
+let activeFilter = "all";
+let indexedFiles = 0;
+let searchTimer = null;
+let controller = null;
+let requestId = 0;
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "x-peek-token": token, ...(options.headers ?? {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error ?? `Error ${response.status}`);
+  return data;
+}
+
+const number = new Intl.NumberFormat("es-ES");
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
+function formatDate(ms) {
+  return new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function folderOf(path) {
+  const cut = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return cut > 0 ? path.slice(0, cut) : path;
+}
+
+function kindOf(ext) {
+  const clean = ext.replace(".", "").toLowerCase();
+  return FILTERS.find((filter) => filter.ext.includes(clean))?.id ?? "text";
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderSnippet(snippet) {
+  const paragraph = el("p", "snippet");
+  const clean = snippet.replace(/\s+/g, " ").trim();
+  let open = false;
+  for (const part of clean.split(/([\u0001\u0002])/)) {
+    if (part === MARK_START) open = true;
+    else if (part === MARK_END) open = false;
+    else if (part) paragraph.append(open ? el("mark", "", part) : document.createTextNode(part));
+  }
+  return paragraph;
+}
+
+let toastTimer = null;
+function showToast(text) {
+  els.toast.textContent = text;
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (els.toast.hidden = true), 4000);
+}
+
+async function openHit(hit, mode) {
+  try {
+    await api("/api/open", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ path: hit.path, mode }),
+    });
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+function actionButton(label, onClick) {
+  const button = el("button", "action", label);
+  button.type = "button";
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function renderHit(hit) {
+  const item = el("li", "result");
+  const head = el("div", "result-head");
+  head.append(el("span", `badge ${kindOf(hit.ext)}`, hit.ext.replace(".", "")));
+  head.append(el("span", "result-name", hit.name));
+  const copy = actionButton("Copiar ruta", async () => {
+    try {
+      await navigator.clipboard.writeText(hit.path);
+      copy.textContent = "Copiada";
+    } catch {
+      copy.textContent = "No se pudo";
+    }
+    setTimeout(() => (copy.textContent = "Copiar ruta"), 1500);
+  });
+  const actions = el("div", "actions-row");
+  actions.append(
+    actionButton("Abrir", () => openHit(hit, "file")),
+    actionButton("Mostrar en carpeta", () => openHit(hit, "folder")),
+    copy,
+  );
+  head.append(actions);
+  item.append(head);
+  item.append(el("p", "result-path", folderOf(hit.path)));
+  item.append(renderSnippet(hit.snippet));
+  item.append(el("p", "meta", `${formatSize(hit.size)} · modificado ${formatDate(hit.mtimeMs)}`));
+  return item;
+}
+
+function showEmpty(title, lines, withButton = false) {
+  els.empty.replaceChildren(el("h2", "", title), ...lines.map((line) => el("p", "", line)));
+  if (withButton) {
+    const button = el("button", "btn primary", "Indexar una carpeta");
+    button.type = "button";
+    button.addEventListener("click", openIndexDialog);
+    els.empty.append(button);
+  }
+  els.empty.hidden = false;
+}
+
+function currentExtensions() {
+  return FILTERS.find((filter) => filter.id === activeFilter).ext;
+}
+
+async function runSearch() {
+  const query = els.q.value.trim();
+  controller?.abort();
+  els.empty.hidden = true;
+  if (!query) {
+    els.results.replaceChildren();
+    els.summary.textContent = "";
+    if (indexedFiles === 0) {
+      showEmpty("Aún no hay nada indexado", ["Indexa una carpeta y podrás buscar por lo que hay dentro de tus documentos."], true);
+    } else {
+      showEmpty("¿Qué estás buscando?", ["Escribe una palabra o una frase entre comillas y Peek la encontrará dentro de tus archivos, aunque no esté en el nombre."]);
+    }
+    return;
+  }
+  controller = new AbortController();
+  const mine = ++requestId;
+  const params = new URLSearchParams({ q: query, limit: "50" });
+  if (currentExtensions().length) params.set("ext", currentExtensions().join(","));
+  try {
+    const data = await api(`/api/search?${params}`, { signal: controller.signal });
+    if (mine !== requestId) return;
+    els.results.replaceChildren(...data.hits.map(renderHit));
+    if (data.hits.length) {
+      els.empty.hidden = true;
+      const fixes = (data.corrections ?? []).map((fix) => `«${fix.from}» → ${fix.to.map((word) => `«${word}»`).join(", ")}`);
+      els.summary.textContent =
+        `${number.format(data.hits.length)} resultado${data.hits.length === 1 ? "" : "s"} · ${data.tookMs} ms` +
+        (fixes.length ? ` · Sin coincidencias exactas; se muestra: ${fixes.join("; ")}` : "");
+    } else {
+      els.summary.textContent = "";
+      showEmpty("Sin resultados", [`No hay documentos con «${query}».`, "Prueba con menos palabras o quita el filtro de tipo."]);
+    }
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    els.summary.textContent = `No se pudo buscar: ${error.message}`;
+  }
+}
+
+function scheduleSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 160);
+}
+
+function renderFilters() {
+  els.filters.replaceChildren(
+    ...FILTERS.map((filter) => {
+      const chip = el("button", "chip", filter.label);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", String(filter.id === activeFilter));
+      chip.addEventListener("click", () => {
+        activeFilter = filter.id;
+        renderFilters();
+        runSearch();
+      });
+      return chip;
+    }),
+  );
+}
+
+async function loadStats() {
+  const info = await api("/api/stats");
+  indexedFiles = info.files;
+  if (!els.dialog.open) els.ocr.checked = Boolean(info.ocr);
+  els.stats.textContent = info.files
+    ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}${info.watching?.length ? " · al día" : ""}`
+    : "";
+  els.roots.replaceChildren(
+    ...(info.roots.length
+      ? info.roots.map((root) => {
+          const row = el("li");
+          const watched = info.watching?.includes(root.root) ? " · vigilada" : "";
+          row.append(el("span", "", root.root + watched), el("span", "", number.format(root.files)));
+          return row;
+        })
+      : [el("li", "", "Todavía ninguna")]),
+  );
+}
+
+function setStatus(text, kind = "") {
+  els.indexStatus.textContent = text;
+  els.indexStatus.className = `status ${kind}`.trim();
+}
+
+function openIndexDialog() {
+  setStatus("");
+  loadStats().catch(() => {});
+  if (!els.dialog.open) els.dialog.showModal();
+  els.folder.focus();
+}
+
+els.form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearTimeout(searchTimer);
+  runSearch();
+});
+els.q.addEventListener("input", scheduleSearch);
+els.openIndex.addEventListener("click", openIndexDialog);
+els.closeIndex.addEventListener("click", () => els.dialog.close());
+
+els.indexForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  els.runIndex.disabled = true;
+  setStatus("Indexando… puede tardar un poco si hay muchos archivos.");
+  try {
+    const report = await api("/api/index", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ folder: els.folder.value, ocr: els.ocr.checked }),
+    });
+    setStatus(
+      `Listo: ${report.scanned} archivos revisados, ${report.added} nuevos, ${report.updated} actualizados, ${report.failed} con error.`,
+      "ok",
+    );
+    await loadStats();
+    runSearch();
+  } catch (error) {
+    setStatus(error.message, "error");
+  } finally {
+    els.runIndex.disabled = false;
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  if (event.key === "/" && !typing && !els.dialog.open) {
+    event.preventDefault();
+    els.q.focus();
+    els.q.select();
+  } else if (event.key === "Escape" && document.activeElement === els.q && els.q.value) {
+    els.q.value = "";
+    runSearch();
+  }
+});
+
+renderFilters();
+loadStats()
+  .then(runSearch)
+  .catch((error) => {
+    els.summary.textContent = `No se pudo conectar con Peek: ${error.message}`;
+  });

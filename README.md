@@ -24,9 +24,12 @@ informe.docx
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
 - Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
+- **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
 - Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
+- **Vigilante de carpetas** (`peek watch`, y automático en `peek ui`): al guardar, crear, renombrar o borrar un archivo, el índice se actualiza solo, sin volver a recorrer la carpeta.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
+- **Interfaz en el navegador** (`peek ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
 
 ## Cómo funciona
 
@@ -37,14 +40,17 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 ```
 
 - `src/extractors`: un lector por formato. Los formatos de Office son archivos zip con XML, así que se leen sin Office instalado.
-- `src/index`: recorrido de carpetas, base de datos y búsqueda.
+- `src/index`: recorrido de carpetas, base de datos, búsqueda y corrección de erratas.
+- `src/watch.ts`: vigilante de carpetas que actualiza solo lo que cambia.
+- `src/ui` y `ui/`: servidor local y página de la interfaz (HTML, CSS y JS sin dependencias).
+- `src/desktop`: ventana de escritorio (Electron) que reutiliza esa misma página.
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
 El índice vive en `%APPDATA%\Peek\index.db` en Windows y en `~/.local/share/peek/index.db` en Linux. Se puede cambiar con `--db` o con la variable `PEEK_DB`.
 
 ## Uso
 
-Requiere Node.js 20 o superior.
+Requiere Node.js 22 o superior.
 
 ```bash
 npm install
@@ -52,9 +58,50 @@ npm run peek -- index "C:\Users\tu-usuario\Documents"
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
 npm run peek -- stats
+npm run peek -- watch "C:\Users\tu-usuario\Documents"
+npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`. Opciones: `--db`, `--limit`, `--ext`, `--verbose`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+
+### PDF escaneados (OCR)
+
+Un PDF escaneado es solo una imagen, así que no tiene texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek dibuja las páginas sin texto y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
+
+```bash
+npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
+```
+
+Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, los PDF escaneados se anotan y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite.
+
+![Resultados de buscar «pepit0»: Peek corrige la errata y resalta la coincidencia](docs/light-resultados.png)
+
+### Interfaz
+
+`peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
+
+Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
+
+### Ventana de escritorio
+
+Peek también funciona como aplicación de escritorio, sin abrir el navegador: es la misma interfaz dentro de una ventana propia, con el vigilante de carpetas activo mientras está abierta.
+
+```bash
+npm install
+npm run desktop
+```
+
+Si tienes `ignore-scripts=true` en tu configuración de npm, el binario de Electron no se descarga solo; ejecuta una vez `node node_modules/electron/install.js`.
+
+![Cuadro para indexar una carpeta, en modo oscuro](docs/dark-dialogo.png)
+
+### Instalador para Windows
+
+```bash
+npm run dist
+```
+
+Genera `release/Peek Setup <versión>.exe` (instalador NSIS, sin permisos de administrador, con elección de carpeta). `docs/release-workflow.yml` es una plantilla de GitHub Actions que construye el instalador en Windows y lo adjunta a una release cuando subes una etiqueta `v*`: cópiala a `.github/workflows/release.yml` para activarla. El instalador no está firmado, así que Windows SmartScreen avisará la primera vez.
 
 ## Pruebas
 
@@ -71,17 +118,19 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Lectores de texto para Office, PDF y texto plano
 - [x] Índice SQLite FTS5 con ranking
 - [x] Búsqueda sin tildes ni mayúsculas
-- [ ] Vigilante de carpetas que reindexa al guardar un archivo
-- [ ] Tolerancia a erratas (`pepit0` → "Pepito")
-- [ ] Interfaz de escritorio con resultados y vista previa
-- [ ] Abrir el archivo o su carpeta desde el resultado
-- [ ] OCR para PDF escaneados
-- [ ] Instalador para Windows
+- [x] Vigilante de carpetas que reindexa al guardar un archivo
+- [x] Tolerancia a erratas (`pepit0` → "Pepito")
+- [x] Interfaz local en el navegador (`peek ui`)
+- [x] Ventana de escritorio propia (Electron)
+- [x] Abrir el archivo o su carpeta desde el resultado
+- [x] OCR para PDF escaneados
+- [x] Instalador para Windows (`npm run dist`)
+- [ ] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos
 
 - Los formatos antiguos de Office (`.doc`, `.xls`, `.ppt`) aún no se leen.
-- Los PDF que son solo imágenes no tienen texto que extraer hasta que exista el OCR.
+- Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
 - Los archivos de más de 100 MB se saltan.
 
 ## Licencia

@@ -1,0 +1,30 @@
+# Plantilla: copiar a .github/workflows/release.yml para activarla.
+# Construye el instalador de Windows al subir una etiqueta (git tag v0.2.0 && git push --tags)
+# y lo adjunta a una release de GitHub.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # better-sqlite3 trae binarios precompilados; no hace falta compilar nada.
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+      - name: Publicar la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/*.exe --title "Peek $GITHUB_REF_NAME" --generate-notes

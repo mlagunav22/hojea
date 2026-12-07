@@ -1,9 +1,12 @@
 #!/usr/bin/env node
+import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { defaultDbPath, openDb } from "./index/db.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
-import { MARK_END, MARK_START, search, stats } from "./index/search.js";
+import { MARK_END, MARK_START, search, smartSearch, stats } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
+import { startUiServer } from "./ui/server.js";
+import { createWatcher } from "./watch.js";
 
 const useColor = process.stdout.isTTY === true;
 const bold = (text: string) => (useColor ? `\u001b[1m${text}\u001b[22m` : text);
@@ -19,6 +22,18 @@ function highlight(snippet: string): string {
     .trim();
 }
 
+function openInBrowser(url: string): void {
+  const [command, args]: [string, string[]] =
+    process.platform === "win32"
+      ? ["cmd", ["/c", "start", "", url]]
+      : process.platform === "darwin"
+        ? ["open", [url]]
+        : ["xdg-open", [url]];
+  const child = spawn(command, args, { stdio: "ignore", detached: true });
+  child.on("error", () => console.log(dim("No se pudo abrir el navegador: abre la dirección a mano.")));
+  child.unref();
+}
+
 function help(): void {
   console.log(`Peek: busca palabras dentro de tus documentos
 
@@ -27,12 +42,19 @@ Uso:
   peek search <texto>         Busca en el contenido indexado
   peek forget <carpeta>       Quita una carpeta del índice
   peek stats                  Muestra qué hay indexado
+  peek watch [carpeta...]     Vigila carpetas y reindexa al guardar, crear o borrar archivos
+  peek ui                     Abre la interfaz en el navegador (vigila las carpetas indexadas)
 
 Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
   --limit <n>        Número máximo de resultados (search, por defecto 20)
   --ext <lista>      Filtra por extensión, separadas por comas (search), p. ej. docx,pdf
+  --exact            No corrige erratas: solo coincidencias exactas (search)
   --verbose          Muestra cada archivo procesado (index)
+  --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
+  --no-open          No abre el navegador automáticamente (ui)
+  --no-watch         No vigila las carpetas indexadas (ui)
+  --ocr              Lee con OCR los PDF escaneados, en español e inglés (index, watch, ui; más lento)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
 }
@@ -44,7 +66,12 @@ async function main(): Promise<number> {
       db: { type: "string" },
       limit: { type: "string" },
       ext: { type: "string" },
+      exact: { type: "boolean", default: false },
       verbose: { type: "boolean", default: false },
+      port: { type: "string" },
+      "no-open": { type: "boolean", default: false },
+      "no-watch": { type: "boolean", default: false },
+      ocr: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -63,6 +90,7 @@ async function main(): Promise<number> {
       }
       for (const folder of rest) {
         const report = await indexFolder(db, folder, {
+          ocr: values.ocr,
           onFile: values.verbose ? (path, status) => console.log(dim(`${status.padEnd(9)} ${path}`)) : undefined,
         });
         console.log(
@@ -78,10 +106,16 @@ async function main(): Promise<number> {
         console.error("Escribe qué quieres buscar.");
         return 1;
       }
-      const hits = search(db, query, {
+      const searchOptions = {
         limit: values.limit ? Number(values.limit) : undefined,
         ext: values.ext?.split(",").map((value) => value.trim()).filter(Boolean),
-      });
+      };
+      const { hits, corrections } = values.exact
+        ? { hits: search(db, query, searchOptions), corrections: [] }
+        : smartSearch(db, query, searchOptions);
+      for (const fix of corrections) {
+        console.log(dim(`Sin coincidencias exactas para «${fix.from}»; se muestra: ${fix.to.join(", ")}`));
+      }
       if (!hits.length) {
         console.log("Sin resultados.");
         return 0;
@@ -104,6 +138,57 @@ async function main(): Promise<number> {
       const info = stats(db);
       console.log(`${info.files} archivos indexados (${info.failed} con error)`);
       for (const root of info.roots) console.log(`  ${root.files}\t${root.root}`);
+      return 0;
+    }
+    case "ui": {
+      const port = values.port ? Number(values.port) : 0;
+      if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        console.error("El puerto no es válido.");
+        return 1;
+      }
+      const watcher = values["no-watch"] ? null : createWatcher(db, { ocr: values.ocr });
+      for (const { root } of stats(db).roots) watcher?.add(root);
+      const server = await startUiServer({
+        db,
+        port,
+        ocr: values.ocr,
+        watching: () => watcher?.roots() ?? [],
+        onIndexed: (root) => void watcher?.add(root),
+      });
+      console.log(`Peek está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
+      if (!values["no-open"]) openInBrowser(server.url);
+      await new Promise<void>((done) => {
+        process.once("SIGINT", done);
+        process.once("SIGTERM", done);
+      });
+      await server.close();
+      await watcher?.close();
+      db.close();
+      return 0;
+    }
+    case "watch": {
+      for (const folder of rest) {
+        const report = await indexFolder(db, folder, { ocr: values.ocr });
+        console.log(`${bold(report.root)}\n  ${report.scanned} archivos revisados`);
+      }
+      const watcher = createWatcher(db, {
+        ocr: values.ocr,
+        onChange: ({ path, status }) => console.log(dim(`${status.padEnd(9)} ${path}`)),
+        onError: (error, root) => console.error(`No se pudo vigilar ${root}: ${error.message}`),
+      });
+      const roots = rest.length ? rest : stats(db).roots.map((entry) => entry.root);
+      if (!roots.length) {
+        console.error("No hay carpetas indexadas. Indica una: peek watch <carpeta>");
+        return 1;
+      }
+      for (const root of roots) watcher.add(root);
+      console.log(`Vigilando ${watcher.roots().length} carpeta${watcher.roots().length === 1 ? "" : "s"}. ${dim("Pulsa Ctrl+C para parar.")}`);
+      await new Promise<void>((done) => {
+        process.once("SIGINT", done);
+        process.once("SIGTERM", done);
+      });
+      await watcher.close();
+      db.close();
       return 0;
     }
     default:
