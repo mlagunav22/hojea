@@ -14,7 +14,7 @@
     "peek": "tsx src/cli.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "license": "MIT",
   "dependencies": {
