@@ -4,3 +4,11 @@
 *.pptx binary
 *.pdf binary
 *.odt binary
+*.doc binary
+*.xls binary
+*.ppt binary
+*.ods binary
+*.odp binary
+*.msg binary
+*.zip binary
+*.png binary

@@ -4,10 +4,12 @@ const token = document.querySelector('meta[name="peek-token"]').content;
 
 const FILTERS = [
   { id: "all", label: "Todo", ext: [] },
-  { id: "word", label: "Word", ext: ["docx", "odt"] },
-  { id: "excel", label: "Excel", ext: ["xlsx", "ods"] },
-  { id: "powerpoint", label: "PowerPoint", ext: ["pptx", "odp"] },
+  { id: "word", label: "Word", ext: ["docx", "doc", "odt"] },
+  { id: "excel", label: "Excel", ext: ["xlsx", "xls", "ods"] },
+  { id: "powerpoint", label: "PowerPoint", ext: ["pptx", "ppt", "odp"] },
   { id: "pdf", label: "PDF", ext: ["pdf"] },
+  { id: "mail", label: "Correo", ext: ["eml", "msg"] },
+  { id: "archive", label: "Zip", ext: ["zip"] },
   { id: "text", label: "Texto", ext: ["txt", "md", "csv", "log", "json", "html", "htm"] },
 ];
 

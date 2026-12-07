@@ -41,6 +41,56 @@ describe("extractores", () => {
     expect(text).toContain("Pepito Pérez");
   });
 
+  it("lee un .doc antiguo", async () => {
+    const text = (await extractText(fixture("informe-antiguo.doc")))!;
+    expect(text).toContain("Pepito Pérez");
+    expect(text).toContain("Lucía Fernández");
+  });
+
+  it("lee todas las hojas de un .xls antiguo", async () => {
+    const text = (await extractText(fixture("datos-antiguo.xls")))!;
+    expect(text).toContain("Clientes");
+    expect(text).toContain("Pepito Gómez");
+    expect(text).toContain("F-2026-0042");
+    expect(text).toContain("Licencias Jira");
+  });
+
+  it("lee las diapositivas y las notas de un .ppt antiguo", async () => {
+    const text = (await extractText(fixture("presentacion-antiguo.ppt")))!;
+    expect(text).toContain("Plan de migración");
+    expect(text).toContain("Pepito Martín");
+    expect(text).toContain("Confluence Cloud");
+  });
+
+  it("lee una hoja .ods y una presentación .odp", async () => {
+    expect(await extractText(fixture("datos.ods"))).toContain("Pepito Gómez");
+    expect(await extractText(fixture("presentacion.odp"))).toContain("Plan de migración");
+  });
+
+  it("lee las cabeceras, el cuerpo y los adjuntos de un .eml", async () => {
+    const text = (await extractText(fixture("correo.eml")))!;
+    expect(text).toContain("Asunto: Factura de consultoría");
+    expect(text).toContain("Lucía Fernández");
+    expect(text).toContain("Argamasilla de Calatrava");
+    expect(text).toContain("factura-marzo.pdf");
+  });
+
+  it("lee el asunto, los participantes y el cuerpo de un .msg", async () => {
+    const text = (await extractText(fixture("correo.msg")))!;
+    expect(text).toContain("Presupuesto de la migración a Jira Cloud");
+    expect(text).toContain("Lucía Fernández");
+    expect(text).toContain("jueves en Ciudad Real");
+  });
+
+  it("lee dentro de un .zip solo lo que sabe leer, sin entrar en zips anidados", async () => {
+    const text = (await extractText(fixture("archivos.zip")))!;
+    expect(text).toContain("documentos/informe.docx");
+    expect(text).toContain("Pepito Pérez");
+    expect(text).toContain("café");
+    expect(text).toContain("zanahoria");
+    expect(text).not.toContain("manzana");
+  });
+
   it("lee texto en UTF-8 y en Latin-1", async () => {
     expect(await extractText(fixture("notas.txt"))).toContain("café");
     expect(await extractText(fixture("antiguo.txt"))).toContain("Reunión con Pepito Núñez");
