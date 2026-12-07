@@ -8,6 +8,7 @@ import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
 import { detectFolders, type DetectedFolder } from "../index/folders.js";
 import { indexFolder, type IndexReport } from "../index/indexer.js";
+import { BROWSE_SORTS, browseFolder, listRoots, type BrowseSort } from "../index/browse.js";
 import { previewDocument } from "../index/preview.js";
 import { search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
@@ -178,6 +179,27 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
           ? { hits: search(db, q, searchOptions), corrections: [] }
           : smartSearch(db, q, searchOptions);
       sendJson(res, 200, { hits, corrections, tookMs: Math.round(performance.now() - started) });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/roots") {
+      sendJson(res, 200, listRoots(db));
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/browse") {
+      const folder = url.searchParams.get("folder");
+      const sort = url.searchParams.get("sort") ?? "name";
+      if (!folder || !BROWSE_SORTS.includes(sort as BrowseSort)) {
+        sendJson(res, 400, { error: "Petición no válida" });
+        return;
+      }
+      const result = browseFolder(db, folder, { sort: sort as BrowseSort, descending: url.searchParams.get("dir") === "desc" });
+      if (!result) {
+        sendJson(res, 404, { error: "Esa carpeta no tiene nada indexado" });
+        return;
+      }
+      sendJson(res, 200, result);
       return;
     }
 
