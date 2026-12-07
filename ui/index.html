@@ -19,49 +19,111 @@
       </svg>
       <span class="brand-name">Peek</span>
     </div>
-    <div class="top-right">
-      <span id="stats" class="stats" aria-live="polite"></span>
-      <button id="open-index" class="btn" type="button">Indexar carpeta</button>
-    </div>
-  </header>
 
-  <main>
     <form id="search-form" class="search" role="search" autocomplete="off">
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
       <input id="q" type="search" placeholder="Busca dentro de tus documentos…  (pulsa / para escribir)" spellcheck="false" aria-label="Buscar en el contenido de tus documentos" autofocus>
     </form>
 
-    <div id="filters" class="filters" role="group" aria-label="Filtrar por tipo de archivo"></div>
-
-    <div class="refine" role="group" aria-label="Filtrar por fecha, carpeta y tamaño">
-      <label>Modificado
-        <select id="f-date">
-          <option value="">Cualquier fecha</option>
-          <option value="today">Hoy</option>
-          <option value="week">Última semana</option>
-          <option value="month">Último mes</option>
-          <option value="year">Último año</option>
-        </select>
-      </label>
-      <label>Carpeta
-        <select id="f-folder"><option value="">Todas las carpetas</option></select>
-      </label>
-      <label>Tamaño
-        <select id="f-size">
-          <option value="">Cualquier tamaño</option>
-          <option value="small">Menos de 1 MB</option>
-          <option value="medium">De 1 a 10 MB</option>
-          <option value="large">Más de 10 MB</option>
-        </select>
-      </label>
-      <button id="f-clear" class="link" type="button" hidden>Quitar filtros</button>
+    <div class="top-actions">
+      <div class="filter-wrap">
+        <button id="filters-btn" class="tool" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="filters-pop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"></path></svg>
+          <span>Filtros</span>
+          <span id="filters-count" class="count" hidden></span>
+        </button>
+        <div id="filters-pop" class="popover" hidden>
+          <h3>Tipo de archivo</h3>
+          <div id="type-chips" class="chips" role="group" aria-label="Tipo de archivo"></div>
+          <label for="f-date">Modificado</label>
+          <select id="f-date">
+            <option value="">Cualquier fecha</option>
+            <option value="today">Hoy</option>
+            <option value="week">Última semana</option>
+            <option value="month">Último mes</option>
+            <option value="year">Último año</option>
+          </select>
+          <label for="f-size">Tamaño</label>
+          <select id="f-size">
+            <option value="">Cualquier tamaño</option>
+            <option value="small">Menos de 1 MB</option>
+            <option value="medium">De 1 a 10 MB</option>
+            <option value="large">Más de 10 MB</option>
+          </select>
+          <button id="f-clear" class="link" type="button">Quitar todos los filtros</button>
+        </div>
+      </div>
+      <button id="toggle-preview" class="icon-btn" type="button" title="Mostrar u ocultar la vista previa" aria-label="Mostrar u ocultar la vista previa" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
+      </button>
+      <button id="open-settings" class="icon-btn" type="button" title="Ajustes e indexado" aria-label="Ajustes e indexado">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+      </button>
     </div>
+  </header>
 
-    <p id="summary" class="summary" aria-live="polite"></p>
-    <ol id="results" class="results"></ol>
-    <section id="empty" class="empty" hidden></section>
-  </main>
+  <div id="active-filters" class="active-filters" hidden></div>
 
+  <div id="shell" class="shell">
+    <aside class="sidebar" aria-label="Carpetas">
+      <div class="side-head">
+        <span>Carpetas</span>
+        <button id="add-folders" class="icon-btn small" type="button" title="Añadir carpetas" aria-label="Añadir carpetas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <ul id="tree" class="tree" role="tree" aria-label="Carpetas indexadas"></ul>
+      <p id="stats" class="stats" aria-live="polite"></p>
+    </aside>
+
+    <div id="split-side" class="splitter" role="separator" aria-orientation="vertical" aria-label="Ancho de las carpetas" tabindex="0"></div>
+
+    <section class="center" aria-label="Contenido">
+      <div class="crumbs-row">
+        <nav id="crumbs" class="crumbs" aria-label="Ruta"></nav>
+        <span id="summary" class="summary" aria-live="polite"></span>
+      </div>
+      <div class="list-head" role="presentation">
+        <button class="col col-name" type="button" data-sort="name">Nombre</button>
+        <button class="col col-type" type="button" data-sort="type">Tipo</button>
+        <button class="col col-size" type="button" data-sort="size">Tamaño</button>
+        <button class="col col-date" type="button" data-sort="modified">Modificado</button>
+        <span class="col col-more"></span>
+      </div>
+      <ol id="rows" class="rows" role="listbox" tabindex="0" aria-label="Archivos y carpetas"></ol>
+      <section id="empty" class="empty" hidden></section>
+    </section>
+
+    <div id="split-preview" class="splitter" role="separator" aria-orientation="vertical" aria-label="Ancho de la vista previa" tabindex="0"></div>
+
+    <aside id="preview" class="preview-pane" aria-label="Vista previa">
+      <div id="pv-empty" class="pv-empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>
+        <p>Selecciona un archivo para ver su contenido aquí.</p>
+      </div>
+      <div id="pv-body" class="pv-body" hidden>
+        <div class="pv-head">
+          <span id="pv-badge" class="badge"></span>
+          <h2 id="pv-name"></h2>
+        </div>
+        <p id="pv-path" class="pv-path"></p>
+        <p id="pv-meta" class="pv-meta"></p>
+        <div class="pv-actions">
+          <button id="pv-open" class="action primary" type="button">Abrir</button>
+          <button id="pv-folder" class="action" type="button">Mostrar en carpeta</button>
+        </div>
+        <div class="pv-bar">
+          <span id="pv-count" class="pv-count" aria-live="polite"></span>
+          <button id="pv-prev" class="action" type="button" aria-label="Coincidencia anterior">▲</button>
+          <button id="pv-next" class="action" type="button" aria-label="Coincidencia siguiente">▼</button>
+        </div>
+        <p id="pv-note" class="pv-note" hidden></p>
+        <pre id="pv-text" class="pv-text" tabindex="0"></pre>
+      </div>
+    </aside>
+  </div>
+
+  <div id="menu" class="menu" role="menu" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="index-dialog" class="dialog">
@@ -83,26 +145,6 @@
         <button id="run-index" class="btn primary" type="submit">Indexar</button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="preview-dialog" class="dialog preview" aria-labelledby="pv-name">
-    <div class="preview-head">
-      <div class="preview-title">
-        <h2 id="pv-name"></h2>
-        <p id="pv-path" class="result-path"></p>
-      </div>
-      <button id="pv-close" class="btn ghost" type="button">Cerrar</button>
-    </div>
-    <div class="preview-bar">
-      <span id="pv-count" class="preview-count" aria-live="polite"></span>
-      <button id="pv-prev" class="action" type="button">▲ Anterior</button>
-      <button id="pv-next" class="action" type="button">▼ Siguiente</button>
-      <span class="spacer"></span>
-      <button id="pv-open" class="action" type="button">Abrir</button>
-      <button id="pv-folder" class="action" type="button">Mostrar en carpeta</button>
-    </div>
-    <p id="pv-note" class="preview-note" hidden></p>
-    <pre id="pv-text" class="preview-text" tabindex="0"></pre>
   </dialog>
 
   <script src="app.js" type="module"></script>

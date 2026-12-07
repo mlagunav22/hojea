@@ -43,6 +43,13 @@ describe("interfaz: archivos estáticos", () => {
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
   });
 
+  it("la página tiene los tres paneles del explorador", async () => {
+    const html = await (await fetch(server.url)).text();
+    for (const id of ["tree", "rows", "preview", "filters-btn", "open-settings", "q"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+  });
+
   it("solo sirve los archivos de la lista permitida", async () => {
     expect((await fetch(new URL("/app.js", server.url))).status).toBe(200);
     expect((await fetch(new URL("/package.json", server.url))).status).toBe(404);
