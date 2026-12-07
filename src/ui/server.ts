@@ -8,6 +8,7 @@ import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
 import { detectFolders, type DetectedFolder } from "../index/folders.js";
 import { indexFolder, type IndexReport } from "../index/indexer.js";
+import { previewDocument } from "../index/preview.js";
 import { search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
@@ -177,6 +178,18 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
           ? { hits: search(db, q, searchOptions), corrections: [] }
           : smartSearch(db, q, searchOptions);
       sendJson(res, 200, { hits, corrections, tookMs: Math.round(performance.now() - started) });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/preview") {
+      const path = url.searchParams.get("path");
+      // Solo se muestra lo que ya está en el índice: nunca una ruta cualquiera.
+      const preview = path ? previewDocument(db, path, url.searchParams.get("q") ?? "") : null;
+      if (!preview) {
+        sendJson(res, 404, { error: "Ese archivo no está en el índice" });
+        return;
+      }
+      sendJson(res, 200, preview);
       return;
     }
 

@@ -127,7 +127,11 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .badge.archive { background: #b45309; }
 .badge.image { background: #0d9488; }
 .badge.text { background: #64748b; }
-.result-name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.result-name {
+  padding: 0; color: inherit; background: none; border: 0; font: inherit; font-weight: 600; font-size: 16px;
+  text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.result-name:hover { text-decoration: underline; text-decoration-color: var(--accent); }
 .actions-row { margin-left: auto; flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .action {
   font: inherit; font-size: 12px; color: var(--muted);
@@ -192,6 +196,25 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .roots li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .roots li:last-child { border-bottom: 0; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+.preview { width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 20px; }
+.preview[open] { display: flex; flex-direction: column; gap: 10px; }
+.preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.preview-title { min-width: 0; }
+.preview-title h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.preview-title .result-path { margin: 2px 0 0; }
+.preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.preview-bar .spacer { flex: 1; }
+.preview-count { margin-right: 6px; font-size: 13px; color: var(--muted); }
+.preview-note { margin: 0; font-size: 13px; color: var(--muted); }
+.preview-text {
+  flex: 1; min-height: 160px; margin: 0; padding: 14px 16px; overflow: auto; outline: none;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+.preview-text:focus-visible { border-color: var(--accent); }
+.preview-text mark.current { outline: 2px solid var(--accent); background: rgba(250, 204, 21, 0.5); }
+.preview-text .cut { display: block; margin: 6px 0; color: var(--muted); font-style: italic; }
 
 @media (max-width: 560px) {
   .stats { display: none; }

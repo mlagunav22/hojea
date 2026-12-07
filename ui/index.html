@@ -85,6 +85,26 @@
     </form>
   </dialog>
 
+  <dialog id="preview-dialog" class="dialog preview" aria-labelledby="pv-name">
+    <div class="preview-head">
+      <div class="preview-title">
+        <h2 id="pv-name"></h2>
+        <p id="pv-path" class="result-path"></p>
+      </div>
+      <button id="pv-close" class="btn ghost" type="button">Cerrar</button>
+    </div>
+    <div class="preview-bar">
+      <span id="pv-count" class="preview-count" aria-live="polite"></span>
+      <button id="pv-prev" class="action" type="button">▲ Anterior</button>
+      <button id="pv-next" class="action" type="button">▼ Siguiente</button>
+      <span class="spacer"></span>
+      <button id="pv-open" class="action" type="button">Abrir</button>
+      <button id="pv-folder" class="action" type="button">Mostrar en carpeta</button>
+    </div>
+    <p id="pv-note" class="preview-note" hidden></p>
+    <pre id="pv-text" class="preview-text" tabindex="0"></pre>
+  </dialog>
+
   <script src="app.js" type="module"></script>
 </body>
 </html>

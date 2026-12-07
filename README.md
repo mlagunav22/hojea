@@ -67,6 +67,10 @@ npm run peek -- ui
 
 Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
 
+### Vista previa
+
+En la interfaz, el botón **Vista previa** de cada resultado (o un clic en su nombre) abre el texto que Peek ha indexado del archivo, con tus palabras marcadas. Puedes saltar entre coincidencias con **Anterior** y **Siguiente** (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia.
+
 ### Filtrar por fecha, carpeta y tamaño
 
 Además del tipo de archivo, los resultados se pueden acotar por cuándo se modificaron, por la carpeta (incluidas sus subcarpetas) y por el tamaño. En la interfaz son los tres desplegables bajo los tipos; en la línea de comandos:
@@ -146,7 +150,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] OCR en imágenes y capturas
 - [x] Instalador para Windows (`npm run dist`)
 - [x] Filtros por fecha, carpeta y tamaño
-- [ ] Vista previa del documento dentro de la ventana
+- [x] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos
 

@@ -56,6 +56,14 @@ const els = {
   indexStatus: $("index-status"),
   roots: $("roots"),
   toast: $("toast"),
+  pv: $("preview-dialog"),
+  pvName: $("pv-name"),
+  pvPath: $("pv-path"),
+  pvCount: $("pv-count"),
+  pvNote: $("pv-note"),
+  pvText: $("pv-text"),
+  pvPrev: $("pv-prev"),
+  pvNext: $("pv-next"),
 };
 
 let activeFilter = "all";
@@ -140,6 +148,70 @@ async function openHit(hit, mode) {
   }
 }
 
+let previewMarks = [];
+let previewIndex = -1;
+let previewHit = null;
+
+function goToMatch(index) {
+  if (!previewMarks.length) return;
+  previewMarks[previewIndex]?.classList.remove("current");
+  previewIndex = (index + previewMarks.length) % previewMarks.length;
+  const mark = previewMarks[previewIndex];
+  mark.classList.add("current");
+  mark.scrollIntoView({ block: "center" });
+  els.pvCount.textContent = `Coincidencia ${previewIndex + 1} de ${number.format(previewMarks.length)}`;
+}
+
+function renderPreviewText(preview) {
+  const nodes = [];
+  if (preview.cutStart) nodes.push(el("span", "cut", "… el documento sigue más arriba …"));
+  let open = false;
+  for (const part of preview.text.split(/([\u0001\u0002])/)) {
+    if (part === MARK_START) open = true;
+    else if (part === MARK_END) open = false;
+    else if (part) nodes.push(open ? el("mark", "", part) : document.createTextNode(part));
+  }
+  if (preview.cutEnd) nodes.push(el("span", "cut", "… el documento sigue más abajo …"));
+  els.pvText.replaceChildren(...nodes);
+  previewMarks = [...els.pvText.querySelectorAll("mark")];
+  previewIndex = -1;
+}
+
+async function openPreview(hit) {
+  previewHit = hit;
+  els.pvName.textContent = hit.name;
+  els.pvPath.textContent = hit.path;
+  els.pvText.replaceChildren(document.createTextNode("Cargando…"));
+  els.pvCount.textContent = "";
+  els.pvNote.hidden = true;
+  if (!els.pv.open) els.pv.showModal();
+  try {
+    const params = new URLSearchParams({ path: hit.path, q: els.q.value.trim() });
+    const preview = await api(`/api/preview?${params}`);
+    if (previewHit !== hit) return;
+    renderPreviewText(preview);
+    const note = !preview.text.trim()
+      ? preview.error
+        ? `No se pudo leer este archivo al indexarlo: ${preview.error}`
+        : preview.needsOcr
+          ? "Este archivo es una imagen sin texto leído. Indexa su carpeta con la casilla de OCR para poder verlo aquí."
+          : "Peek no ha guardado texto de este archivo: solo se encuentra por su nombre."
+      : "";
+    els.pvNote.textContent = note;
+    els.pvNote.hidden = !note;
+    if (!preview.text.trim()) els.pvText.replaceChildren();
+    els.pvPrev.disabled = els.pvNext.disabled = !previewMarks.length;
+    if (previewMarks.length) goToMatch(0);
+    else els.pvCount.textContent = els.q.value.trim() && preview.text.trim() ? "Sin coincidencias en el contenido" : "";
+    els.pvText.scrollTop = previewMarks.length ? els.pvText.scrollTop : 0;
+    els.pvText.focus({ preventScroll: true });
+  } catch (error) {
+    els.pvText.replaceChildren();
+    els.pvNote.textContent = error.message;
+    els.pvNote.hidden = false;
+  }
+}
+
 function actionButton(label, onClick) {
   const button = el("button", "action", label);
   button.type = "button";
@@ -151,7 +223,11 @@ function renderHit(hit) {
   const item = el("li", "result");
   const head = el("div", "result-head");
   head.append(el("span", `badge ${kindOf(hit.ext)}`, hit.ext.replace(".", "")));
-  head.append(el("span", "result-name", hit.name));
+  const name = el("button", "result-name", hit.name);
+  name.type = "button";
+  name.title = "Ver una vista previa";
+  name.addEventListener("click", () => openPreview(hit));
+  head.append(name);
   const copy = actionButton("Copiar ruta", async () => {
     try {
       await navigator.clipboard.writeText(hit.path);
@@ -163,6 +239,7 @@ function renderHit(hit) {
   });
   const actions = el("div", "actions-row");
   actions.append(
+    actionButton("Vista previa", () => openPreview(hit)),
     actionButton("Abrir", () => openHit(hit, "file")),
     actionButton("Mostrar en carpeta", () => openHit(hit, "folder")),
     copy,
@@ -382,6 +459,18 @@ els.form.addEventListener("submit", (event) => {
   runSearch();
 });
 els.q.addEventListener("input", scheduleSearch);
+$("pv-close").addEventListener("click", () => els.pv.close());
+$("pv-open").addEventListener("click", () => previewHit && openHit(previewHit, "file"));
+$("pv-folder").addEventListener("click", () => previewHit && openHit(previewHit, "folder"));
+els.pvPrev.addEventListener("click", () => goToMatch(previewIndex - 1));
+els.pvNext.addEventListener("click", () => goToMatch(previewIndex + 1));
+els.pv.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target === els.pvText) {
+    event.preventDefault();
+    goToMatch(previewIndex + (event.shiftKey ? -1 : 1));
+  }
+});
+els.pv.addEventListener("close", () => (previewHit = null));
 for (const select of [els.fDate, els.fFolder, els.fSize]) select.addEventListener("change", runSearch);
 els.fClear.addEventListener("click", () => {
   els.fDate.value = "";

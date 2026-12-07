@@ -106,6 +106,18 @@ export function smartSearch(db: Db, input: string, options: SearchOptions = {}):
   return corrected.length ? { hits: corrected, corrections } : { hits: [], corrections: [] };
 }
 
+/** La consulta con las erratas corregidas por palabras que existen en el índice, o null si no hay nada que corregir. */
+export function correctedMatchQuery(db: Db, input: string): string | null {
+  const terms = parseQuery(input);
+  const replacements = new Map<string, string[]>();
+  for (const term of terms) {
+    if (term.phrase) continue;
+    const suggestions = suggestTerms(db, term.text);
+    if (suggestions.length) replacements.set(term.text, suggestions);
+  }
+  return replacements.size ? terms.map((term) => termToMatch(term, replacements)).join(" AND ") : null;
+}
+
 function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
   const limit = options.limit ?? 20;
   const filters: string[] = [];
