@@ -12,3 +12,5 @@
 *.msg binary
 *.zip binary
 *.png binary
+*.jpg binary
+*.webp binary

@@ -10,6 +10,7 @@ const FILTERS = [
   { id: "pdf", label: "PDF", ext: ["pdf"] },
   { id: "mail", label: "Correo", ext: ["eml", "msg"] },
   { id: "archive", label: "Zip", ext: ["zip"] },
+  { id: "image", label: "Imágenes", ext: ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"] },
   { id: "text", label: "Texto", ext: ["txt", "md", "csv", "log", "json", "html", "htm"] },
 ];
 

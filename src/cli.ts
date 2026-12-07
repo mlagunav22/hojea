@@ -63,7 +63,7 @@ Opciones:
   --no-open          No abre el navegador automáticamente (ui)
   --no-watch         No vigila las carpetas indexadas (ui)
   --auto             Indexa las carpetas habituales de este equipo: Documentos, Escritorio, Descargas, OneDrive (index)
-  --ocr              Lee con OCR los PDF escaneados, en español e inglés (index, watch, ui; más lento)
+  --ocr              Lee con OCR las imágenes y los PDF escaneados, en español e inglés (index, watch, ui; más lento)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
 }

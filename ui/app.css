@@ -125,6 +125,7 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .badge.pdf { background: #dc2626; }
 .badge.mail { background: #7c3aed; }
 .badge.archive { background: #b45309; }
+.badge.image { background: #0d9488; }
 .badge.text { background: #64748b; }
 .result-name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .actions-row { margin-left: auto; flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

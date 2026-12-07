@@ -81,15 +81,15 @@ Los filtros se combinan entre sí y con el tipo de archivo, y también valen cua
 
 En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Peek nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
 
-### PDF escaneados (OCR)
+### Imágenes y PDF escaneados (OCR)
 
-Un PDF escaneado es solo una imagen, así que no tiene texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek dibuja las páginas sin texto y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
+Un PDF escaneado, una captura de pantalla o la foto de un cartel son solo imágenes, así que no tienen texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek lee las imágenes (PNG, JPG, WebP, BMP, GIF y TIFF) y dibuja las páginas sin texto de los PDF y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
 
 ```bash
 npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
 ```
 
-Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, los PDF escaneados se anotan y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite.
+Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, las imágenes y los PDF escaneados se encuentran por el nombre y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite. Se saltan las imágenes de menos de 8 KB (iconos) y de más de 30 MB, y se descartan las líneas sin letras ni números de verdad, para que una foto sin texto no llene el índice de basura.
 
 ![Resultados de buscar «pepit0»: Peek corrige la errata y resalta la coincidencia](docs/light-resultados.png)
 
@@ -143,15 +143,16 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Buscar también por nombre de archivo y de carpeta
 - [x] Indexar el equipo entero con un clic
 - [x] OCR para PDF escaneados
+- [x] OCR en imágenes y capturas
 - [x] Instalador para Windows (`npm run dist`)
 - [x] Filtros por fecha, carpeta y tamaño
 - [ ] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos
 
-- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR.
+- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR (tampoco en sus imágenes).
 - Los archivos cifrados con contraseña no se pueden leer y se anotan como error.
-- Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
+- Las imágenes y los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez, y un texto a mano o muy pequeño suele salir mal.
 - De los archivos de más de 100 MB solo se guarda el nombre: no se lee su contenido.
 
 ## Licencia

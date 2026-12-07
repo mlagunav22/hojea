@@ -84,6 +84,35 @@ pdf.drawImage(str(scan), 0, 0, width=A4[0], height=A4[1])
 pdf.save()
 scan.unlink()
 
+# Imágenes para probar el OCR: una captura de pantalla, la foto de un cartel (JPG y WebP) y una imagen sin texto.
+import random
+
+sans = lambda size: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+shot = Image.new("RGB", (1280, 720), (30, 32, 40))
+draw = ImageDraw.Draw(shot)
+draw.rectangle((0, 0, 1280, 60), fill=(60, 64, 80))
+draw.text((24, 14), "Terminal - soporte", fill=(230, 230, 230), font=sans(28))
+for i, line in enumerate([
+    "Incidencia resuelta para Pepito Ramirez",
+    "Migracion de Confluence completada",
+    "Jira 11 validado en Ciudad Real",
+]):
+    draw.text((60, 140 + i * 80), line, fill=(235, 235, 235), font=sans(40))
+shot.save(out / "captura.png")
+sign = Image.new("RGB", (1000, 600), (200, 190, 170))
+draw = ImageDraw.Draw(sign)
+draw.text((80, 200), "Almacen de Calatrava", fill=(20, 20, 20), font=sans(64))
+draw.text((80, 330), "Abierto de lunes a viernes", fill=(20, 20, 20), font=sans(44))
+sign.save(out / "cartel.jpg", quality=85)
+sign.save(out / "rotulo.webp")
+random.seed(3)
+blank = Image.new("RGB", (800, 500))
+pixels = blank.load()
+for x in range(800):
+    for y in range(500):
+        pixels[x, y] = (int(x / 800 * 255), int(y / 500 * 255), (x * y) % 255)
+blank.save(out / "paisaje.png")
+
 # Los demás ejemplos se generan aparte:
 # - informe-antiguo.doc, datos-antiguo.xls, presentacion-antiguo.ppt, datos.ods y presentacion.odp:
 #   soffice --headless --convert-to <doc|xls|ppt|ods|odp> informe.docx / datos.xlsx / presentacion.pptx
