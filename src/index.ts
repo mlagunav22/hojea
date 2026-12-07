@@ -18,3 +18,4 @@ export {
 export { suggestTerms, editDistance, maxDistance, normalizeTerm } from "./index/fuzzy.js";
 export { createWatcher, type Watcher, type WatcherOptions, type WatchEvent } from "./watch.js";
 export { detectFolders, type DetectedFolder } from "./index/folders.js";
+export { parseDate, parseSize } from "./index/filters.js";

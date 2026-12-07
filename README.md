@@ -59,12 +59,23 @@ npm run peek -- index "C:\Users\tu-usuario\Documents"
 npm run peek -- index --auto
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
+npm run peek -- search contrato --since 3m --min-size 1MB --in "C:\Users\tu-usuario\Documents\Clientes"
 npm run peek -- stats
 npm run peek -- watch "C:\Users\tu-usuario\Documents"
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+
+### Filtrar por fecha, carpeta y tamaño
+
+Además del tipo de archivo, los resultados se pueden acotar por cuándo se modificaron, por la carpeta (incluidas sus subcarpetas) y por el tamaño. En la interfaz son los tres desplegables bajo los tipos; en la línea de comandos:
+
+- `--since` y `--before`: `2025-03-31`, `2025-03` (todo el mes), `hoy` o relativas hacia atrás como `7d`, `2w`, `3m`, `1y`. `--before` incluye el día entero que indiques.
+- `--in <carpeta>`: solo archivos de esa carpeta y las de dentro.
+- `--min-size` y `--max-size`: `500KB`, `2MB`, `1,5GB`.
+
+Los filtros se combinan entre sí y con el tipo de archivo, y también valen cuando Peek corrige una errata.
 
 ### Indexar el equipo con un clic
 
@@ -133,6 +144,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Indexar el equipo entero con un clic
 - [x] OCR para PDF escaneados
 - [x] Instalador para Windows (`npm run dist`)
+- [x] Filtros por fecha, carpeta y tamaño
 - [ ] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos

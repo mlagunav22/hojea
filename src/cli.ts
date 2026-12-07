@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { defaultDbPath, openDb } from "./index/db.js";
 import { detectFolders } from "./index/folders.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
-import { MARK_END, MARK_START, search, smartSearch, stats } from "./index/search.js";
+import { parseDate, parseSize } from "./index/filters.js";
+import { MARK_END, MARK_START, search, smartSearch, stats, type SearchOptions } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
 import { startUiServer } from "./ui/server.js";
 import { createWatcher } from "./watch.js";
@@ -50,6 +52,11 @@ Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
   --limit <n>        Número máximo de resultados (search, por defecto 20)
   --ext <lista>      Filtra por extensión, separadas por comas (search), p. ej. docx,pdf
+  --since <fecha>    Solo archivos modificados desde esa fecha: 2025-03-31, 2025-03, hoy, 7d, 2w, 3m, 1y (search)
+  --before <fecha>   Solo archivos modificados antes del final de esa fecha (search)
+  --in <carpeta>     Solo archivos de esa carpeta y sus subcarpetas (search)
+  --min-size <n>     Tamaño mínimo: 500KB, 2MB, 1GB (search)
+  --max-size <n>     Tamaño máximo (search)
   --exact            No corrige erratas: solo coincidencias exactas (search)
   --verbose          Muestra cada archivo procesado (index)
   --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
@@ -75,6 +82,11 @@ async function main(): Promise<number> {
       "no-watch": { type: "boolean", default: false },
       ocr: { type: "boolean", default: false },
       auto: { type: "boolean", default: false },
+      since: { type: "string" },
+      before: { type: "string" },
+      in: { type: "string" },
+      "min-size": { type: "string" },
+      "max-size": { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -110,10 +122,21 @@ async function main(): Promise<number> {
         console.error("Escribe qué quieres buscar.");
         return 1;
       }
-      const searchOptions = {
-        limit: values.limit ? Number(values.limit) : undefined,
-        ext: values.ext?.split(",").map((value) => value.trim()).filter(Boolean),
-      };
+      let searchOptions: SearchOptions;
+      try {
+        searchOptions = {
+          limit: values.limit ? Number(values.limit) : undefined,
+          ext: values.ext?.split(",").map((value) => value.trim()).filter(Boolean),
+          modifiedAfter: values.since ? parseDate(values.since) : undefined,
+          modifiedBefore: values.before ? parseDate(values.before, { end: true }) : undefined,
+          folder: values.in ? resolve(values.in) : undefined,
+          minSize: values["min-size"] ? parseSize(values["min-size"]) : undefined,
+          maxSize: values["max-size"] ? parseSize(values["max-size"]) : undefined,
+        };
+      } catch (error) {
+        console.error((error as Error).message);
+        return 1;
+      }
       const { hits, corrections } = values.exact
         ? { hits: search(db, query, searchOptions), corrections: [] }
         : smartSearch(db, query, searchOptions);

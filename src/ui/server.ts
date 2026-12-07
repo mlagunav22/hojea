@@ -158,7 +158,20 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         .map((value) => value.trim().toLowerCase())
         .filter((value) => SUPPORTED_EXTENSIONS.includes(value.startsWith(".") ? value : `.${value}`));
       const started = performance.now();
-      const searchOptions = { limit, ext: ext.length ? ext : undefined };
+      const number = (name: string): number | undefined => {
+        const raw = url.searchParams.get(name);
+        const value = raw === null || raw === "" ? NaN : Number(raw);
+        return Number.isFinite(value) && value >= 0 ? value : undefined;
+      };
+      const searchOptions = {
+        limit,
+        ext: ext.length ? ext : undefined,
+        folder: url.searchParams.get("folder") || undefined,
+        modifiedAfter: number("after"),
+        modifiedBefore: number("before"),
+        minSize: number("minSize"),
+        maxSize: number("maxSize"),
+      };
       const { hits, corrections } =
         url.searchParams.get("exact") === "1"
           ? { hits: search(db, q, searchOptions), corrections: [] }

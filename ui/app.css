@@ -88,6 +88,15 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.refine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
+.refine label { display: inline-flex; align-items: center; gap: 6px; }
+.refine select {
+  max-width: 220px; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 8px; font: inherit;
+}
+.refine select:focus { outline: none; border-color: var(--accent); }
+.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+.link:hover { text-decoration: underline; }
 .chip {
   font: inherit; font-size: 13px; color: var(--muted);
   background: transparent; border: 1px solid var(--line); border-radius: 999px;

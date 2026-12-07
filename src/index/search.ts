@@ -1,3 +1,4 @@
+import { sep } from "node:path";
 import type { Db } from "./db.js";
 import { suggestTerms } from "./fuzzy.js";
 
@@ -8,7 +9,18 @@ export interface SearchOptions {
   limit?: number;
   ext?: string[];
   root?: string;
+  /** Solo archivos de esta carpeta o de cualquiera de sus subcarpetas. */
+  folder?: string;
+  /** Modificados a partir de este instante (ms, incluido). */
+  modifiedAfter?: number;
+  /** Modificados antes de este instante (ms, excluido). */
+  modifiedBefore?: number;
+  /** Tamaño mínimo y máximo en bytes (ambos incluidos). */
+  minSize?: number;
+  maxSize?: number;
 }
+
+const escapeLike = (text: string): string => text.replace(/[\\%_]/g, "\\$&");
 
 export interface SearchHit {
   path: string;
@@ -109,6 +121,23 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
     params.root = options.root;
     filters.push("f.root = @root");
   }
+  if (options.folder) {
+    const prefix = options.folder.endsWith(sep) ? options.folder : options.folder + sep;
+    params.folder = `${escapeLike(prefix)}%`;
+    filters.push("f.path LIKE @folder ESCAPE '\\'");
+  }
+  const bounds: [number | undefined, string][] = [
+    [options.modifiedAfter, "f.mtime_ms >= @modifiedAfter"],
+    [options.modifiedBefore, "f.mtime_ms < @modifiedBefore"],
+    [options.minSize, "f.size >= @minSize"],
+    [options.maxSize, "f.size <= @maxSize"],
+  ];
+  const names = ["modifiedAfter", "modifiedBefore", "minSize", "maxSize"] as const;
+  bounds.forEach(([value, clause], index) => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    params[names[index]] = value;
+    filters.push(clause);
+  });
   const where = filters.length ? `AND ${filters.join(" AND ")}` : "";
   const rows = db
     .prepare(

@@ -33,6 +33,30 @@
 
     <div id="filters" class="filters" role="group" aria-label="Filtrar por tipo de archivo"></div>
 
+    <div class="refine" role="group" aria-label="Filtrar por fecha, carpeta y tamaño">
+      <label>Modificado
+        <select id="f-date">
+          <option value="">Cualquier fecha</option>
+          <option value="today">Hoy</option>
+          <option value="week">Última semana</option>
+          <option value="month">Último mes</option>
+          <option value="year">Último año</option>
+        </select>
+      </label>
+      <label>Carpeta
+        <select id="f-folder"><option value="">Todas las carpetas</option></select>
+      </label>
+      <label>Tamaño
+        <select id="f-size">
+          <option value="">Cualquier tamaño</option>
+          <option value="small">Menos de 1 MB</option>
+          <option value="medium">De 1 a 10 MB</option>
+          <option value="large">Más de 10 MB</option>
+        </select>
+      </label>
+      <button id="f-clear" class="link" type="button" hidden>Quitar filtros</button>
+    </div>
+
     <p id="summary" class="summary" aria-live="polite"></p>
     <ol id="results" class="results"></ol>
     <section id="empty" class="empty" hidden></section>

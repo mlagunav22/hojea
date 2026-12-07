@@ -13,11 +13,32 @@ const FILTERS = [
   { id: "text", label: "Texto", ext: ["txt", "md", "csv", "log", "json", "html", "htm"] },
 ];
 
+const MB = 1024 * 1024;
+const DAY = 24 * 60 * 60 * 1000;
+const SIZES = {
+  small: { maxSize: MB - 1 },
+  medium: { minSize: MB, maxSize: 10 * MB },
+  large: { minSize: 10 * MB + 1 },
+};
+
+function dateBound(kind) {
+  const now = new Date();
+  if (kind === "today") return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (kind === "week") return now.getTime() - 7 * DAY;
+  if (kind === "month") return new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()).getTime();
+  if (kind === "year") return new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()).getTime();
+  return undefined;
+}
+
 const $ = (id) => document.getElementById(id);
 const els = {
   form: $("search-form"),
   q: $("q"),
   filters: $("filters"),
+  fDate: $("f-date"),
+  fFolder: $("f-folder"),
+  fSize: $("f-size"),
+  fClear: $("f-clear"),
   summary: $("summary"),
   results: $("results"),
   empty: $("empty"),
@@ -173,6 +194,7 @@ function currentExtensions() {
 
 async function runSearch() {
   const query = els.q.value.trim();
+  els.fClear.hidden = !(els.fDate.value || els.fFolder.value || els.fSize.value);
   controller?.abort();
   els.empty.hidden = true;
   if (!query) {
@@ -189,6 +211,12 @@ async function runSearch() {
   const mine = ++requestId;
   const params = new URLSearchParams({ q: query, limit: "50" });
   if (currentExtensions().length) params.set("ext", currentExtensions().join(","));
+  const after = dateBound(els.fDate.value);
+  if (after !== undefined) params.set("after", String(after));
+  if (els.fFolder.value) params.set("folder", els.fFolder.value);
+  const size = SIZES[els.fSize.value];
+  if (size?.minSize !== undefined) params.set("minSize", String(size.minSize));
+  if (size?.maxSize !== undefined) params.set("maxSize", String(size.maxSize));
   try {
     const data = await api(`/api/search?${params}`, { signal: controller.signal });
     if (mine !== requestId) return;
@@ -201,7 +229,7 @@ async function runSearch() {
         (fixes.length ? ` · Sin coincidencias exactas; se muestra: ${fixes.join("; ")}` : "");
     } else {
       els.summary.textContent = "";
-      showEmpty("Sin resultados", [`No hay documentos con «${query}».`, "Prueba con menos palabras o quita el filtro de tipo."]);
+      showEmpty("Sin resultados", [`No hay documentos con «${query}».`, "Prueba con menos palabras o quita los filtros."]);
     }
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -237,6 +265,12 @@ async function loadStats() {
   els.stats.textContent = info.files
     ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}${info.watching?.length ? " · al día" : ""}`
     : "";
+  const chosen = els.fFolder.value;
+  els.fFolder.replaceChildren(
+    new Option("Todas las carpetas", ""),
+    ...info.roots.map((root) => new Option(root.root, root.root)),
+  );
+  els.fFolder.value = info.roots.some((root) => root.root === chosen) ? chosen : "";
   els.roots.replaceChildren(
     ...(info.roots.length
       ? info.roots.map((root) => {
@@ -347,6 +381,13 @@ els.form.addEventListener("submit", (event) => {
   runSearch();
 });
 els.q.addEventListener("input", scheduleSearch);
+for (const select of [els.fDate, els.fFolder, els.fSize]) select.addEventListener("change", runSearch);
+els.fClear.addEventListener("click", () => {
+  els.fDate.value = "";
+  els.fFolder.value = "";
+  els.fSize.value = "";
+  runSearch();
+});
 els.openIndex.addEventListener("click", openIndexDialog);
 els.closeIndex.addEventListener("click", () => els.dialog.close());
 
