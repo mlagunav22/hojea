@@ -4,6 +4,7 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { indexFolder, openDb, MARK_END, MARK_START, type Db } from "../src/index.js";
+import { launchFor, type OpenMode } from "../src/ui/open.js";
 import { startUiServer, type UiServer } from "../src/ui/server.js";
 
 const fixtures = join(import.meta.dirname, "fixtures");
@@ -125,5 +126,95 @@ describe("interfaz: API", () => {
     expect((await post("{no es json")).status).toBe(400);
     expect((await post(JSON.stringify({}))).status).toBe(400);
     expect((await post(JSON.stringify({ folder }), "text/plain")).status).toBe(415);
+  });
+});
+
+describe("abrir archivos desde la interfaz", () => {
+  const calls: { path: string; mode: OpenMode }[] = [];
+  let opening: UiServer;
+  let failing = false;
+
+  beforeAll(async () => {
+    opening = await startUiServer({
+      db,
+      opener: async (path, mode) => {
+        if (failing) throw new Error("sin programa");
+        calls.push({ path, mode });
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await opening.close();
+  });
+
+  const post = (body: unknown, type = "application/json") =>
+    fetch(new URL("/api/open", opening.url), {
+      method: "POST",
+      headers: { "x-peek-token": opening.token, "content-type": type },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+  const indexed = () => join(folder, "notas.txt");
+
+  it("abre un archivo del índice y lo muestra en su carpeta", async () => {
+    expect((await post({ path: indexed(), mode: "file" })).status).toBe(200);
+    expect((await post({ path: indexed(), mode: "folder" })).status).toBe(200);
+    expect(calls).toEqual([
+      { path: indexed(), mode: "file" },
+      { path: indexed(), mode: "folder" },
+    ]);
+  });
+
+  it("nunca abre una ruta que no esté en el índice", async () => {
+    const before = calls.length;
+    expect((await post({ path: "/etc/passwd", mode: "file" })).status).toBe(404);
+    expect((await post({ path: join(folder, "..", "notas.txt"), mode: "file" })).status).toBe(404);
+    expect(calls).toHaveLength(before);
+  });
+
+  it("rechaza peticiones mal formadas", async () => {
+    expect((await post({ path: indexed(), mode: "ejecutar" })).status).toBe(400);
+    expect((await post({ path: 7, mode: "file" })).status).toBe(400);
+    expect((await post("[1,2]")).status).toBe(400);
+    expect((await post("{roto")).status).toBe(400);
+    expect((await post({ path: indexed(), mode: "file" }, "text/plain")).status).toBe(415);
+    const noToken = await fetch(new URL("/api/open", opening.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ path: indexed(), mode: "file" }),
+    });
+    expect(noToken.status).toBe(401);
+  });
+
+  it("avisa si el archivo ya no existe o si el sistema no puede abrirlo", async () => {
+    failing = true;
+    expect((await post({ path: indexed(), mode: "file" })).status).toBe(500);
+    failing = false;
+    const gone = join(folder, "datos.xlsx");
+    rmSync(gone);
+    expect((await post({ path: gone, mode: "file" })).status).toBe(410);
+  });
+});
+
+describe("comandos del sistema para abrir", () => {
+  it("usa el Explorador en Windows", () => {
+    expect(launchFor("C:\\Docs\\a b.docx", "file", "win32")).toEqual({ command: "explorer.exe", args: ["C:\\Docs\\a b.docx"] });
+    expect(launchFor("C:\\Docs\\a b.docx", "folder", "win32")).toEqual({
+      command: "explorer.exe",
+      args: ['/select,"C:\\Docs\\a b.docx"'],
+      verbatim: true,
+    });
+  });
+
+  it("usa open en macOS y xdg-open en Linux, sin shell", () => {
+    expect(launchFor("/x/a.pdf", "file", "darwin")).toEqual({ command: "open", args: ["/x/a.pdf"] });
+    expect(launchFor("/x/a.pdf", "folder", "darwin")).toEqual({ command: "open", args: ["-R", "/x/a.pdf"] });
+    expect(launchFor("/x/a.pdf", "file", "linux")).toEqual({ command: "xdg-open", args: ["/x/a.pdf"] });
+    expect(launchFor("/x/a.pdf", "folder", "linux")).toEqual({ command: "xdg-open", args: ["/x"] });
+  });
+
+  it("deja intactos los caracteres especiales de la ruta", () => {
+    const risky = "/x/a; rm -rf ~ & $(whoami).pdf";
+    expect(launchFor(risky, "file", "linux").args).toEqual([risky]);
   });
 });

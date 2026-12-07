@@ -8,6 +8,7 @@ import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
 import { indexFolder } from "../index/indexer.js";
 import { search, stats } from "../index/search.js";
+import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
 export interface UiServerOptions {
   db: Db;
@@ -15,6 +16,8 @@ export interface UiServerOptions {
   port?: number;
   /** Carpeta con index.html, app.css y app.js. */
   assetsDir?: string;
+  /** Abre un archivo o lo muestra en su carpeta. Se puede sustituir en las pruebas. */
+  opener?: (path: string, mode: OpenMode) => Promise<void>;
 }
 
 export interface UiServer {
@@ -66,6 +69,21 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
+async function readJson(req: IncomingMessage, res: ServerResponse): Promise<Record<string, unknown> | null> {
+  if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) {
+    sendJson(res, 415, { error: "Se esperaba JSON" });
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(await readBody(req));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof Error && error.message === "body-too-large") throw error;
+  }
+  sendJson(res, 400, { error: "JSON no válido" });
+  return null;
+}
+
 function sameToken(given: string | undefined, expected: string): boolean {
   if (!given) return false;
   const a = Buffer.from(given);
@@ -75,6 +93,7 @@ function sameToken(given: string | undefined, expected: string): boolean {
 
 export async function startUiServer(options: UiServerOptions): Promise<UiServer> {
   const { db } = options;
+  const opener = options.opener ?? systemOpen;
   const assetsDir = resolve(options.assetsDir ?? defaultAssetsDir());
   const token = randomBytes(24).toString("hex");
   let indexing = false;
@@ -132,17 +151,9 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     }
 
     if (req.method === "POST" && url.pathname === "/api/index") {
-      if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) {
-        sendJson(res, 415, { error: "Se esperaba JSON" });
-        return;
-      }
-      let folder: unknown;
-      try {
-        folder = (JSON.parse(await readBody(req)) as { folder?: unknown }).folder;
-      } catch {
-        sendJson(res, 400, { error: "JSON no válido" });
-        return;
-      }
+      const body = await readJson(req, res);
+      if (!body) return;
+      const folder = body.folder;
       if (typeof folder !== "string" || !folder.trim()) {
         sendJson(res, 400, { error: "Indica la carpeta" });
         return;
@@ -163,6 +174,34 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
       } finally {
         indexing = false;
       }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/open") {
+      const body = await readJson(req, res);
+      if (!body) return;
+      const { path, mode } = body;
+      if (typeof path !== "string" || typeof mode !== "string" || !OPEN_MODES.includes(mode as OpenMode)) {
+        sendJson(res, 400, { error: "Petición no válida" });
+        return;
+      }
+      // Solo se abre lo que está en el índice: nunca una ruta cualquiera.
+      const known = db.prepare("SELECT 1 FROM files WHERE path = ?").get(path);
+      if (!known) {
+        sendJson(res, 404, { error: "Ese archivo no está en el índice" });
+        return;
+      }
+      if (!(await stat(path).catch(() => null))?.isFile()) {
+        sendJson(res, 410, { error: "El archivo ya no existe en esa ruta" });
+        return;
+      }
+      try {
+        await opener(path, mode as OpenMode);
+      } catch {
+        sendJson(res, 500, { error: "No se pudo abrir el archivo con el sistema" });
+        return;
+      }
+      sendJson(res, 200, { ok: true });
       return;
     }
 

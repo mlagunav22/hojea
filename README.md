@@ -61,9 +61,9 @@ Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `
 
 ### Interfaz
 
-`peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
+`peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
 
-Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta.
+Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
 
 ## Pruebas
 
@@ -84,7 +84,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [ ] Tolerancia a erratas (`pepit0` → "Pepito")
 - [x] Interfaz local en el navegador (`peek ui`)
 - [ ] Ventana de escritorio propia con vista previa del documento
-- [ ] Abrir el archivo o su carpeta desde el resultado
+- [x] Abrir el archivo o su carpeta desde el resultado
 - [ ] OCR para PDF escaneados
 - [ ] Instalador para Windows
 

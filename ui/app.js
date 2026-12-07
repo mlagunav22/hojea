@@ -28,6 +28,7 @@ const els = {
   closeIndex: $("close-index"),
   indexStatus: $("index-status"),
   roots: $("roots"),
+  toast: $("toast"),
 };
 
 let activeFilter = "all";
@@ -87,14 +88,39 @@ function renderSnippet(snippet) {
   return paragraph;
 }
 
+let toastTimer = null;
+function showToast(text) {
+  els.toast.textContent = text;
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (els.toast.hidden = true), 4000);
+}
+
+async function openHit(hit, mode) {
+  try {
+    await api("/api/open", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ path: hit.path, mode }),
+    });
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+function actionButton(label, onClick) {
+  const button = el("button", "action", label);
+  button.type = "button";
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 function renderHit(hit) {
   const item = el("li", "result");
   const head = el("div", "result-head");
   head.append(el("span", `badge ${kindOf(hit.ext)}`, hit.ext.replace(".", "")));
   head.append(el("span", "result-name", hit.name));
-  const copy = el("button", "copy", "Copiar ruta");
-  copy.type = "button";
-  copy.addEventListener("click", async () => {
+  const copy = actionButton("Copiar ruta", async () => {
     try {
       await navigator.clipboard.writeText(hit.path);
       copy.textContent = "Copiada";
@@ -103,7 +129,13 @@ function renderHit(hit) {
     }
     setTimeout(() => (copy.textContent = "Copiar ruta"), 1500);
   });
-  head.append(copy);
+  const actions = el("div", "actions-row");
+  actions.append(
+    actionButton("Abrir", () => openHit(hit, "file")),
+    actionButton("Mostrar en carpeta", () => openHit(hit, "folder")),
+    copy,
+  );
+  head.append(actions);
   item.append(head);
   item.append(el("p", "result-path", folderOf(hit.path)));
   item.append(renderSnippet(hit.snippet));
