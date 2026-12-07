@@ -22,9 +22,7 @@ export async function extractPlainText(path: string): Promise<string | null> {
   return decode(await readFile(path));
 }
 
-export async function extractHtml(path: string): Promise<string | null> {
-  const raw = await extractPlainText(path);
-  if (raw === null) return null;
+export function htmlToText(raw: string): string {
   return decodeXml(
     raw
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
@@ -33,4 +31,9 @@ export async function extractHtml(path: string): Promise<string | null> {
   )
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n");
+}
+
+export async function extractHtml(path: string): Promise<string | null> {
+  const raw = await extractPlainText(path);
+  return raw === null ? null : htmlToText(raw);
 }

@@ -20,7 +20,7 @@ informe.docx
 
 ## Qué hace hoy
 
-- Lee **.docx, .xlsx, .pptx, .pdf, .odt/.ods/.odp, .txt, .md, .csv, .html y .json**.
+- Lee **Word, Excel y PowerPoint** (`.docx/.xlsx/.pptx` y también los antiguos `.doc/.xls/.ppt`), **OpenDocument** (`.odt/.ods/.odp`), **PDF**, **correos** (`.eml` y `.msg` de Outlook), el contenido de los **`.zip`** y texto (`.txt`, `.md`, `.csv`, `.html`, `.json`, `.log`).
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
 - Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
@@ -129,7 +129,8 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 
 ## Límites conocidos
 
-- Los formatos antiguos de Office (`.doc`, `.xls`, `.ppt`) aún no se leen.
+- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR.
+- Los archivos cifrados con contraseña no se pueden leer y se anotan como error.
 - Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
 - Los archivos de más de 100 MB se saltan.
 

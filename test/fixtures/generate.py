@@ -83,3 +83,10 @@ pdf = canvas.Canvas(str(out / "escaneado.pdf"), pagesize=A4)
 pdf.drawImage(str(scan), 0, 0, width=A4[0], height=A4[1])
 pdf.save()
 scan.unlink()
+
+# Los demás ejemplos se generan aparte:
+# - informe-antiguo.doc, datos-antiguo.xls, presentacion-antiguo.ppt, datos.ods y presentacion.odp:
+#   soffice --headless --convert-to <doc|xls|ppt|ods|odp> informe.docx / datos.xlsx / presentacion.pptx
+# - correo.msg: node test/fixtures/make-msg.mjs
+# - correo.eml y archivos.zip: a mano (un correo MIME con adjunto; un zip con un docx, un txt, una imagen,
+#   un zip anidado y una ruta con "../" para comprobar que no se sale de la carpeta temporal).

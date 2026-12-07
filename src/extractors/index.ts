@@ -1,4 +1,7 @@
 import { extname } from "node:path";
+import { extractZip } from "./archive.js";
+import { extractDoc, extractPpt, extractXls } from "./legacy.js";
+import { extractEml, extractMsg } from "./mail.js";
 import { extractDocx, extractOpenDocument, extractPptx, extractXlsx } from "./office.js";
 import { extractPdf, extractPdfDetailed } from "./pdf.js";
 import { extractHtml, extractPlainText } from "./text.js";
@@ -7,11 +10,17 @@ type Extractor = (path: string) => Promise<string | null>;
 
 const EXTRACTORS: Record<string, Extractor> = {
   ".docx": extractDocx,
+  ".doc": extractDoc,
   ".xlsx": extractXlsx,
+  ".xls": extractXls,
   ".pptx": extractPptx,
+  ".ppt": extractPpt,
   ".odt": extractOpenDocument,
   ".ods": extractOpenDocument,
   ".odp": extractOpenDocument,
+  ".eml": extractEml,
+  ".msg": extractMsg,
+  ".zip": (path) => extractZip(path, (name) => isSupported(name) && extname(name).toLowerCase() !== ".zip", extractZipEntry),
   ".pdf": extractPdf,
   ".txt": extractPlainText,
   ".md": extractPlainText,
@@ -21,6 +30,11 @@ const EXTRACTORS: Record<string, Extractor> = {
   ".html": extractHtml,
   ".htm": extractHtml,
 };
+
+// Dentro de un zip no se usa OCR: sería muy lento y la lectura es solo del texto que ya hay.
+async function extractZipEntry(path: string): Promise<string | null> {
+  return (await extractDocument(path, { ocr: false }))?.text ?? null;
+}
 
 export const SUPPORTED_EXTENSIONS = Object.keys(EXTRACTORS);
 

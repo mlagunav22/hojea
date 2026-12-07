@@ -20,12 +20,17 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "@kenjiuno/msgreader": "^1.29.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
     "better-sqlite3": "^13.2.0",
+    "cfb": "^1.2.2",
     "fflate": "^0.8.3",
     "pdfjs-dist": "^6.5.438",
-    "tesseract.js": "^7.0.0"
+    "postal-mime": "^4.2.1",
+    "tesseract.js": "^7.0.0",
+    "word-extractor": "^1.0.4"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
