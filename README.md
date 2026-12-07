@@ -43,6 +43,7 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 - `src/index`: recorrido de carpetas, base de datos, búsqueda y corrección de erratas.
 - `src/watch.ts`: vigilante de carpetas que actualiza solo lo que cambia.
 - `src/ui` y `ui/`: servidor local y página de la interfaz (HTML, CSS y JS sin dependencias).
+- `src/desktop`: ventana de escritorio (Electron) que reutiliza esa misma página.
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
 El índice vive en `%APPDATA%\Peek\index.db` en Windows y en `~/.local/share/peek/index.db` en Linux. Se puede cambiar con `--db` o con la variable `PEEK_DB`.
@@ -73,11 +74,34 @@ npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
 
 Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, los PDF escaneados se anotan y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite.
 
+![Resultados de buscar «pepit0»: Peek corrige la errata y resalta la coincidencia](docs/light-resultados.png)
+
 ### Interfaz
 
 `peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
 
 Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
+
+### Ventana de escritorio
+
+Peek también funciona como aplicación de escritorio, sin abrir el navegador: es la misma interfaz dentro de una ventana propia, con el vigilante de carpetas activo mientras está abierta.
+
+```bash
+npm install
+npm run desktop
+```
+
+Si tienes `ignore-scripts=true` en tu configuración de npm, el binario de Electron no se descarga solo; ejecuta una vez `node node_modules/electron/install.js`.
+
+![Cuadro para indexar una carpeta, en modo oscuro](docs/dark-dialogo.png)
+
+### Instalador para Windows
+
+```bash
+npm run dist
+```
+
+Genera `release/Peek Setup <versión>.exe` (instalador NSIS, sin permisos de administrador, con elección de carpeta). `docs/release-workflow.yml` es una plantilla de GitHub Actions que construye el instalador en Windows y lo adjunta a una release cuando subes una etiqueta `v*`: cópiala a `.github/workflows/release.yml` para activarla. El instalador no está firmado, así que Windows SmartScreen avisará la primera vez.
 
 ## Pruebas
 
@@ -97,10 +121,11 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Vigilante de carpetas que reindexa al guardar un archivo
 - [x] Tolerancia a erratas (`pepit0` → "Pepito")
 - [x] Interfaz local en el navegador (`peek ui`)
-- [ ] Ventana de escritorio propia con vista previa del documento
+- [x] Ventana de escritorio propia (Electron)
 - [x] Abrir el archivo o su carpeta desde el resultado
 - [x] OCR para PDF escaneados
-- [ ] Instalador para Windows
+- [x] Instalador para Windows (`npm run dist`)
+- [ ] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos
 
