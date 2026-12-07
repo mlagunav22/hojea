@@ -2,8 +2,8 @@ import { stat } from "node:fs/promises";
 import { basename, extname, resolve, sep } from "node:path";
 import { DEFAULT_MAX_CHARS, extractDocument } from "../extractors/index.js";
 import type { Db } from "./db.js";
-import { DEFAULT_MAX_FILE_SIZE, scan, type ScanOptions } from "./scanner.js";
-import { isSupported } from "../extractors/index.js";
+import { searchableName } from "./names.js";
+import { DEFAULT_MAX_FILE_SIZE, isReadable, scan, skipName, type ScanOptions } from "./scanner.js";
 
 export interface IndexReport {
   root: string;
@@ -20,11 +20,6 @@ export interface IndexOptions extends Partial<ScanOptions> {
   /** Lee con OCR los PDF escaneados (más lento). */
   ocr?: boolean;
   onFile?: (path: string, status: "added" | "updated" | "unchanged" | "failed") => void;
-}
-
-function readableName(path: string): string {
-  const base = basename(path, extname(path));
-  return base.replace(/[_\-.]+/g, " ");
 }
 
 export async function indexFolder(
@@ -78,7 +73,7 @@ export async function indexFolder(
         updateFile.run({ ...row, id });
         deleteFts.run(id);
       }
-      insertFts.run(id, readableName(file.path), body);
+      insertFts.run(id, searchableName(root, file.path), body);
     },
   );
 
@@ -101,12 +96,14 @@ export async function indexFolder(
     let body = "";
     let error: string | null = null;
     let needsOcr = false;
-    try {
-      const extracted = await extractDocument(file.path, { maxChars, ocr: options.ocr });
-      body = extracted?.text ?? "";
-      needsOcr = extracted?.needsOcr ?? false;
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : String(cause);
+    if (file.readable) {
+      try {
+        const extracted = await extractDocument(file.path, { maxChars, ocr: options.ocr });
+        body = extracted?.text ?? "";
+        needsOcr = extracted?.needsOcr ?? false;
+      } catch (cause) {
+        error = cause instanceof Error ? cause.message : String(cause);
+      }
     }
     save(file, existing?.id ?? null, body, error, needsOcr);
     if (error) {
@@ -188,13 +185,8 @@ export async function indexFile(
   const path = resolve(filePath);
   const info = await stat(path).catch(() => null);
   const name = basename(path);
-  const hidden = name.startsWith(".") || name.startsWith("~$");
-  const usable =
-    info?.isFile() === true &&
-    !hidden &&
-    isSupported(name) &&
-    info.size <= (options.maxFileSize ?? DEFAULT_MAX_FILE_SIZE);
-  if (!usable) return removePath(db, path) > 0 ? "removed" : "skipped";
+  if (info?.isFile() !== true || skipName(name)) return removePath(db, path) > 0 ? "removed" : "skipped";
+  const readable = isReadable(name, info.size, options.maxFileSize ?? DEFAULT_MAX_FILE_SIZE);
 
   const mtimeMs = Math.floor(info.mtimeMs);
   const existing = db.prepare("SELECT id, size, mtime_ms, needs_ocr FROM files WHERE path = ?").get(path) as
@@ -212,12 +204,14 @@ export async function indexFile(
   let body = "";
   let error: string | null = null;
   let needsOcr = false;
-  try {
-    const extracted = await extractDocument(path, { maxChars: options.maxChars ?? DEFAULT_MAX_CHARS, ocr: options.ocr });
-    body = extracted?.text ?? "";
-    needsOcr = extracted?.needsOcr ?? false;
-  } catch (cause) {
-    error = cause instanceof Error ? cause.message : String(cause);
+  if (readable) {
+    try {
+      const extracted = await extractDocument(path, { maxChars: options.maxChars ?? DEFAULT_MAX_CHARS, ocr: options.ocr });
+      body = extracted?.text ?? "";
+      needsOcr = extracted?.needsOcr ?? false;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
   }
   const row = {
     path,
@@ -249,7 +243,7 @@ export async function indexFile(
           .run(row).lastInsertRowid,
       );
     }
-    db.prepare("INSERT INTO fts (rowid, name, body) VALUES (?, ?, ?)").run(id, readableName(path), body);
+    db.prepare("INSERT INTO fts (rowid, name, body) VALUES (?, ?, ?)").run(id, searchableName(resolve(root), path), body);
   })();
   if (error) return "failed";
   return existing ? "updated" : "added";

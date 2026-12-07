@@ -22,6 +22,7 @@ informe.docx
 
 - Lee **Word, Excel y PowerPoint** (`.docx/.xlsx/.pptx` y también los antiguos `.doc/.xls/.ppt`), **OpenDocument** (`.odt/.ods/.odp`), **PDF**, **correos** (`.eml` y `.msg` de Outlook), el contenido de los **`.zip`** y texto (`.txt`, `.md`, `.csv`, `.html`, `.json`, `.log`).
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
+- Busca también por el **nombre del archivo y de sus carpetas**, de cualquier formato (también imágenes, vídeos o programas, de los que solo guarda el nombre).
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
 - Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
 - **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
@@ -55,24 +56,44 @@ Requiere Node.js 22 o superior.
 ```bash
 npm install
 npm run peek -- index "C:\Users\tu-usuario\Documents"
+npm run peek -- index --auto
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
+npm run peek -- search contrato --since 3m --min-size 1MB --in "C:\Users\tu-usuario\Documents\Clientes"
 npm run peek -- stats
 npm run peek -- watch "C:\Users\tu-usuario\Documents"
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
 
-### PDF escaneados (OCR)
+### Vista previa
 
-Un PDF escaneado es solo una imagen, así que no tiene texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek dibuja las páginas sin texto y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
+En la interfaz, el botón **Vista previa** de cada resultado (o un clic en su nombre) abre el texto que Peek ha indexado del archivo, con tus palabras marcadas. Puedes saltar entre coincidencias con **Anterior** y **Siguiente** (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia.
+
+### Filtrar por fecha, carpeta y tamaño
+
+Además del tipo de archivo, los resultados se pueden acotar por cuándo se modificaron, por la carpeta (incluidas sus subcarpetas) y por el tamaño. En la interfaz son los tres desplegables bajo los tipos; en la línea de comandos:
+
+- `--since` y `--before`: `2025-03-31`, `2025-03` (todo el mes), `hoy` o relativas hacia atrás como `7d`, `2w`, `3m`, `1y`. `--before` incluye el día entero que indiques.
+- `--in <carpeta>`: solo archivos de esa carpeta y las de dentro.
+- `--min-size` y `--max-size`: `500KB`, `2MB`, `1,5GB`.
+
+Los filtros se combinan entre sí y con el tipo de archivo, y también valen cuando Peek corrige una errata.
+
+### Indexar el equipo con un clic
+
+En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Peek nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
+
+### Imágenes y PDF escaneados (OCR)
+
+Un PDF escaneado, una captura de pantalla o la foto de un cartel son solo imágenes, así que no tienen texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek lee las imágenes (PNG, JPG, WebP, BMP, GIF y TIFF) y dibuja las páginas sin texto de los PDF y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
 
 ```bash
 npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
 ```
 
-Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, los PDF escaneados se anotan y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite.
+Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, las imágenes y los PDF escaneados se encuentran por el nombre y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite. Se saltan las imágenes de menos de 8 KB (iconos) y de más de 30 MB, y se descartan las líneas sin letras ni números de verdad, para que una foto sin texto no llene el índice de basura.
 
 ![Resultados de buscar «pepit0»: Peek corrige la errata y resalta la coincidencia](docs/light-resultados.png)
 
@@ -123,16 +144,20 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Interfaz local en el navegador (`peek ui`)
 - [x] Ventana de escritorio propia (Electron)
 - [x] Abrir el archivo o su carpeta desde el resultado
+- [x] Buscar también por nombre de archivo y de carpeta
+- [x] Indexar el equipo entero con un clic
 - [x] OCR para PDF escaneados
+- [x] OCR en imágenes y capturas
 - [x] Instalador para Windows (`npm run dist`)
-- [ ] Vista previa del documento dentro de la ventana
+- [x] Filtros por fecha, carpeta y tamaño
+- [x] Vista previa del documento dentro de la ventana
 
 ## Límites conocidos
 
-- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR.
+- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR (tampoco en sus imágenes).
 - Los archivos cifrados con contraseña no se pueden leer y se anotan como error.
-- Los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez del escaneo.
-- Los archivos de más de 100 MB se saltan.
+- Las imágenes y los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez, y un texto a mano o muy pequeño suele salir mal.
+- De los archivos de más de 100 MB solo se guarda el nombre: no se lee su contenido.
 
 ## Licencia
 

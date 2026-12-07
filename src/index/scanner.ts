@@ -6,6 +6,8 @@ export interface FoundFile {
   path: string;
   size: number;
   mtimeMs: number;
+  /** Peek sabe leer su contenido. Si no, solo se indexa su nombre y su carpeta. */
+  readable: boolean;
 }
 
 export interface ScanOptions {
@@ -13,17 +15,33 @@ export interface ScanOptions {
   ignoredDirs: Set<string>;
 }
 
+// En minúsculas: en Windows los nombres de carpeta no distinguen mayúsculas.
 export const DEFAULT_IGNORED_DIRS = new Set([
   "node_modules",
-  "$RECYCLE.BIN",
-  "System Volume Information",
+  "$recycle.bin",
+  "system volume information",
   "__pycache__",
+  "appdata",
+  "program files",
+  "program files (x86)",
+  "programdata",
+  "site-packages",
 ]);
+
+export function isIgnoredDir(name: string, ignored: ReadonlySet<string> = DEFAULT_IGNORED_DIRS): boolean {
+  return ignored.has(name.toLowerCase());
+}
 
 export const DEFAULT_MAX_FILE_SIZE = 100 * 1024 * 1024;
 
-function skipName(name: string): boolean {
-  return name.startsWith(".") || name.startsWith("~$");
+const JUNK_FILES = new Set(["thumbs.db", "desktop.ini", "ehthumbs.db"]);
+
+export function skipName(name: string): boolean {
+  return name.startsWith(".") || name.startsWith("~$") || JUNK_FILES.has(name.toLowerCase());
+}
+
+export function isReadable(name: string, size: number, maxFileSize: number = DEFAULT_MAX_FILE_SIZE): boolean {
+  return isSupported(name) && size <= maxFileSize;
 }
 
 export async function* scan(
@@ -44,13 +62,16 @@ export async function* scan(
       if (skipName(entry.name)) continue;
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!ignored.has(entry.name)) yield* walk(full);
-      } else if (entry.isFile() && isSupported(entry.name)) {
+        if (!isIgnoredDir(entry.name, ignored)) yield* walk(full);
+      } else if (entry.isFile()) {
         try {
           const info = await stat(full);
-          if (info.size <= maxFileSize) {
-            yield { path: full, size: info.size, mtimeMs: Math.floor(info.mtimeMs) };
-          }
+          yield {
+            path: full,
+            size: info.size,
+            mtimeMs: Math.floor(info.mtimeMs),
+            readable: isReadable(entry.name, info.size, maxFileSize),
+          };
         } catch {
           continue;
         }

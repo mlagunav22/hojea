@@ -1,5 +1,6 @@
 import { extname } from "node:path";
 import { extractZip } from "./archive.js";
+import { IMAGE_EXTENSIONS, extractImage } from "./image.js";
 import { extractDoc, extractPpt, extractXls } from "./legacy.js";
 import { extractEml, extractMsg } from "./mail.js";
 import { extractDocx, extractOpenDocument, extractPptx, extractXlsx } from "./office.js";
@@ -29,6 +30,8 @@ const EXTRACTORS: Record<string, Extractor> = {
   ".json": extractPlainText,
   ".html": extractHtml,
   ".htm": extractHtml,
+  // Las imágenes solo se leen con OCR (lo gestiona extractDocument); sin él se indexan solo por el nombre.
+  ...Object.fromEntries(IMAGE_EXTENSIONS.map((ext) => [ext, async () => ""])),
 };
 
 // Dentro de un zip no se usa OCR: sería muy lento y la lectura es solo del texto que ya hay.
@@ -46,13 +49,13 @@ export const DEFAULT_MAX_CHARS = 5_000_000;
 
 export interface ExtractOptions {
   maxChars?: number;
-  /** Lee con OCR los PDF escaneados (más lento). */
+  /** Lee con OCR los PDF escaneados y las imágenes (más lento). */
   ocr?: boolean;
 }
 
 export interface Extracted {
   text: string;
-  /** Es un PDF con páginas de solo imagen que el OCR podría leer. */
+  /** Es un PDF con páginas de solo imagen, o una imagen, que el OCR podría leer. */
   needsOcr: boolean;
 }
 
@@ -65,6 +68,10 @@ export async function extractDocument(path: string, options: ExtractOptions = {}
   let needsOcr = false;
   if (ext === ".pdf") {
     const result = await extractPdfDetailed(path, { ocr: options.ocr });
+    text = result.text;
+    needsOcr = result.needsOcr;
+  } else if (IMAGE_EXTENSIONS.includes(ext)) {
+    const result = await extractImage(path, { ocr: options.ocr });
     text = result.text;
     needsOcr = result.needsOcr;
   } else {

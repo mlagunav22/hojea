@@ -109,8 +109,8 @@ describe("extractores", () => {
   });
 
   it("ignora las extensiones que no conoce", async () => {
-    expect(isSupported("foto.png")).toBe(false);
-    expect(await extractText("foto.png")).toBeNull();
+    expect(isSupported("programa.exe")).toBe(false);
+    expect(await extractText("programa.exe")).toBeNull();
     expect(isSupported("Informe.DOCX")).toBe(true);
   });
 });

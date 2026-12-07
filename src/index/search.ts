@@ -1,3 +1,4 @@
+import { sep } from "node:path";
 import type { Db } from "./db.js";
 import { suggestTerms } from "./fuzzy.js";
 
@@ -8,7 +9,18 @@ export interface SearchOptions {
   limit?: number;
   ext?: string[];
   root?: string;
+  /** Solo archivos de esta carpeta o de cualquiera de sus subcarpetas. */
+  folder?: string;
+  /** Modificados a partir de este instante (ms, incluido). */
+  modifiedAfter?: number;
+  /** Modificados antes de este instante (ms, excluido). */
+  modifiedBefore?: number;
+  /** Tamaño mínimo y máximo en bytes (ambos incluidos). */
+  minSize?: number;
+  maxSize?: number;
 }
+
+const escapeLike = (text: string): string => text.replace(/[\\%_]/g, "\\$&");
 
 export interface SearchHit {
   path: string;
@@ -94,6 +106,18 @@ export function smartSearch(db: Db, input: string, options: SearchOptions = {}):
   return corrected.length ? { hits: corrected, corrections } : { hits: [], corrections: [] };
 }
 
+/** La consulta con las erratas corregidas por palabras que existen en el índice, o null si no hay nada que corregir. */
+export function correctedMatchQuery(db: Db, input: string): string | null {
+  const terms = parseQuery(input);
+  const replacements = new Map<string, string[]>();
+  for (const term of terms) {
+    if (term.phrase) continue;
+    const suggestions = suggestTerms(db, term.text);
+    if (suggestions.length) replacements.set(term.text, suggestions);
+  }
+  return replacements.size ? terms.map((term) => termToMatch(term, replacements)).join(" AND ") : null;
+}
+
 function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
   const limit = options.limit ?? 20;
   const filters: string[] = [];
@@ -109,11 +133,29 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
     params.root = options.root;
     filters.push("f.root = @root");
   }
+  if (options.folder) {
+    const prefix = options.folder.endsWith(sep) ? options.folder : options.folder + sep;
+    params.folder = `${escapeLike(prefix)}%`;
+    filters.push("f.path LIKE @folder ESCAPE '\\'");
+  }
+  const bounds: [number | undefined, string][] = [
+    [options.modifiedAfter, "f.mtime_ms >= @modifiedAfter"],
+    [options.modifiedBefore, "f.mtime_ms < @modifiedBefore"],
+    [options.minSize, "f.size >= @minSize"],
+    [options.maxSize, "f.size <= @maxSize"],
+  ];
+  const names = ["modifiedAfter", "modifiedBefore", "minSize", "maxSize"] as const;
+  bounds.forEach(([value, clause], index) => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    params[names[index]] = value;
+    filters.push(clause);
+  });
   const where = filters.length ? `AND ${filters.join(" AND ")}` : "";
   const rows = db
     .prepare(
       `SELECT f.path, f.name, f.ext, f.size, f.mtime_ms AS mtimeMs,
-              snippet(fts, 1, '${MARK_START}', '${MARK_END}', '…', 18) AS snippet,
+              snippet(fts, 1, '${MARK_START}', '${MARK_END}', '…', 18) AS bodySnippet,
+              snippet(fts, 0, '${MARK_START}', '${MARK_END}', '…', 18) AS nameSnippet,
               bm25(fts, 5.0, 1.0) AS rank
          FROM fts
          JOIN files f ON f.id = fts.rowid
@@ -121,8 +163,17 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
         ORDER BY rank
         LIMIT @limit`,
     )
-    .all(params) as (Omit<SearchHit, "score"> & { rank: number })[];
-  return rows.map(({ rank, ...hit }) => ({ ...hit, score: -rank }));
+    .all(params) as (Omit<SearchHit, "score" | "snippet"> & {
+    rank: number;
+    bodySnippet: string;
+    nameSnippet: string;
+  })[];
+  return rows.map(({ rank, bodySnippet, nameSnippet, ...hit }) => ({
+    ...hit,
+    // Si la coincidencia no está en el contenido, se enseña la del nombre o la carpeta.
+    snippet: bodySnippet.includes(MARK_START) || !nameSnippet.includes(MARK_START) ? bodySnippet : "",
+    score: -rank,
+  }));
 }
 
 export interface IndexStats {
