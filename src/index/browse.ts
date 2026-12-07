@@ -38,7 +38,7 @@ export type BrowseSort = (typeof BROWSE_SORTS)[number];
 export const BROWSE_LIMIT = 2000;
 
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, "\\$&");
-const withSep = (folder: string): string => (folder.endsWith(sep) ? folder : folder + sep);
+const withSep = (folder: string): string => (/[\\/]$/.test(folder) ? folder.slice(0, -1) + sep : folder + sep);
 
 const ORDER: Record<BrowseSort, string> = {
   name: "name COLLATE NOCASE",

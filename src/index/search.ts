@@ -134,7 +134,7 @@ function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {
     filters.push("f.root = @root");
   }
   if (options.folder) {
-    const prefix = options.folder.endsWith(sep) ? options.folder : options.folder + sep;
+    const prefix = /[\\/]$/.test(options.folder) ? options.folder.slice(0, -1) + sep : options.folder + sep;
     params.folder = `${escapeLike(prefix)}%`;
     filters.push("f.path LIKE @folder ESCAPE '\\'");
   }
