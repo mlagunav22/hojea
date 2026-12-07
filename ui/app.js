@@ -182,7 +182,10 @@ async function runSearch() {
     els.results.replaceChildren(...data.hits.map(renderHit));
     if (data.hits.length) {
       els.empty.hidden = true;
-      els.summary.textContent = `${number.format(data.hits.length)} resultado${data.hits.length === 1 ? "" : "s"} · ${data.tookMs} ms`;
+      const fixes = (data.corrections ?? []).map((fix) => `«${fix.from}» → ${fix.to.map((word) => `«${word}»`).join(", ")}`);
+      els.summary.textContent =
+        `${number.format(data.hits.length)} resultado${data.hits.length === 1 ? "" : "s"} · ${data.tookMs} ms` +
+        (fixes.length ? ` · Sin coincidencias exactas; se muestra: ${fixes.join("; ")}` : "");
     } else {
       els.summary.textContent = "";
       showEmpty("Sin resultados", [`No hay documentos con «${query}».`, "Prueba con menos palabras o quita el filtro de tipo."]);

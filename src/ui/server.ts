@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
 import { indexFolder } from "../index/indexer.js";
-import { search, stats } from "../index/search.js";
+import { search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
 export interface UiServerOptions {
@@ -140,8 +140,12 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         .map((value) => value.trim().toLowerCase())
         .filter((value) => SUPPORTED_EXTENSIONS.includes(value.startsWith(".") ? value : `.${value}`));
       const started = performance.now();
-      const hits = search(db, q, { limit, ext: ext.length ? ext : undefined });
-      sendJson(res, 200, { hits, tookMs: Math.round(performance.now() - started) });
+      const searchOptions = { limit, ext: ext.length ? ext : undefined };
+      const { hits, corrections } =
+        url.searchParams.get("exact") === "1"
+          ? { hits: search(db, q, searchOptions), corrections: [] }
+          : smartSearch(db, q, searchOptions);
+      sendJson(res, 200, { hits, corrections, tookMs: Math.round(performance.now() - started) });
       return;
     }
 

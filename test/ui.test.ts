@@ -106,6 +106,18 @@ describe("interfaz: API", () => {
     expect(junk.hits.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("corrige erratas y lo indica; con exact=1 no corrige", async () => {
+    const fixed = (await (await get("/api/search?q=pepit0")).json()) as {
+      hits: { name: string }[];
+      corrections: { from: string; to: string[] }[];
+    };
+    expect(fixed.hits.length).toBeGreaterThan(0);
+    expect(fixed.corrections).toEqual([{ from: "pepit0", to: ["pepito"] }]);
+    const exact = (await (await get("/api/search?q=pepit0&exact=1")).json()) as { hits: unknown[]; corrections: unknown[] };
+    expect(exact.hits).toEqual([]);
+    expect(exact.corrections).toEqual([]);
+  });
+
   it("devuelve una lista vacía si la búsqueda está vacía", async () => {
     const data = (await (await get("/api/search?q=")).json()) as { hits: unknown[] };
     expect(data.hits).toEqual([]);

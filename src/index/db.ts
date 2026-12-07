@@ -43,5 +43,6 @@ function migrate(db: Db): void {
       body,
       tokenize = 'unicode61 remove_diacritics 2'
     );
+    CREATE VIRTUAL TABLE IF NOT EXISTS fts_vocab USING fts5vocab(fts, 'row');
   `);
 }

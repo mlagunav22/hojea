@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { defaultDbPath, openDb } from "./index/db.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
-import { MARK_END, MARK_START, search, stats } from "./index/search.js";
+import { MARK_END, MARK_START, search, smartSearch, stats } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
 import { startUiServer } from "./ui/server.js";
 
@@ -47,6 +47,7 @@ Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
   --limit <n>        Número máximo de resultados (search, por defecto 20)
   --ext <lista>      Filtra por extensión, separadas por comas (search), p. ej. docx,pdf
+  --exact            No corrige erratas: solo coincidencias exactas (search)
   --verbose          Muestra cada archivo procesado (index)
   --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
   --no-open          No abre el navegador automáticamente (ui)
@@ -61,6 +62,7 @@ async function main(): Promise<number> {
       db: { type: "string" },
       limit: { type: "string" },
       ext: { type: "string" },
+      exact: { type: "boolean", default: false },
       verbose: { type: "boolean", default: false },
       port: { type: "string" },
       "no-open": { type: "boolean", default: false },
@@ -97,10 +99,16 @@ async function main(): Promise<number> {
         console.error("Escribe qué quieres buscar.");
         return 1;
       }
-      const hits = search(db, query, {
+      const searchOptions = {
         limit: values.limit ? Number(values.limit) : undefined,
         ext: values.ext?.split(",").map((value) => value.trim()).filter(Boolean),
-      });
+      };
+      const { hits, corrections } = values.exact
+        ? { hits: search(db, query, searchOptions), corrections: [] }
+        : smartSearch(db, query, searchOptions);
+      for (const fix of corrections) {
+        console.log(dim(`Sin coincidencias exactas para «${fix.from}»; se muestra: ${fix.to.join(", ")}`));
+      }
       if (!hits.length) {
         console.log("Sin resultados.");
         return 0;

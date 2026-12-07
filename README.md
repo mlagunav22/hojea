@@ -24,6 +24,7 @@ informe.docx
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
 - Acepta el **comienzo de una palabra** (`migrac` encuentra "migración") y **frases exactas** entre comillas.
+- **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
 - Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
@@ -57,7 +58,7 @@ npm run peek -- stats
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--verbose`, `--port`, `--no-open`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`.
 
 ### Interfaz
 
@@ -81,7 +82,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Índice SQLite FTS5 con ranking
 - [x] Búsqueda sin tildes ni mayúsculas
 - [ ] Vigilante de carpetas que reindexa al guardar un archivo
-- [ ] Tolerancia a erratas (`pepit0` → "Pepito")
+- [x] Tolerancia a erratas (`pepit0` → "Pepito")
 - [x] Interfaz local en el navegador (`peek ui`)
 - [ ] Ventana de escritorio propia con vista previa del documento
 - [x] Abrir el archivo o su carpeta desde el resultado
