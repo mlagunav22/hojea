@@ -56,6 +56,7 @@ Requiere Node.js 22 o superior.
 ```bash
 npm install
 npm run peek -- index "C:\Users\tu-usuario\Documents"
+npm run peek -- index --auto
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
 npm run peek -- stats
@@ -63,7 +64,11 @@ npm run peek -- watch "C:\Users\tu-usuario\Documents"
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
+
+### Indexar el equipo con un clic
+
+En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Peek nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
 
 ### PDF escaneados (OCR)
 
@@ -125,6 +130,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Ventana de escritorio propia (Electron)
 - [x] Abrir el archivo o su carpeta desde el resultado
 - [x] Buscar también por nombre de archivo y de carpeta
+- [x] Indexar el equipo entero con un clic
 - [x] OCR para PDF escaneados
 - [x] Instalador para Windows (`npm run dist`)
 - [ ] Vista previa del documento dentro de la ventana

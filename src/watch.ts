@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Db } from "./index/db.js";
 import { indexFile, removePath, type FileStatus } from "./index/indexer.js";
-import { DEFAULT_IGNORED_DIRS, scan } from "./index/scanner.js";
+import { isIgnoredDir, scan } from "./index/scanner.js";
 
 export interface WatchEvent {
   root: string;
@@ -33,7 +33,7 @@ export interface Watcher {
 /** Un cambio dentro de una carpeta oculta o ignorada no merece reindexado. */
 function ignorable(root: string, path: string): boolean {
   const parts = relative(root, path).split(sep).filter(Boolean);
-  return parts.some((part) => part.startsWith(".") || part.startsWith("~$") || DEFAULT_IGNORED_DIRS.has(part));
+  return parts.some((part) => part.startsWith(".") || part.startsWith("~$") || isIgnoredDir(part));
 }
 
 export function createWatcher(db: Db, options: WatcherOptions = {}): Watcher {

@@ -161,6 +161,12 @@ main { max-width: 880px; margin: 0 auto; padding: 8px 20px 64px; }
 .dialog h2 { margin: 0 0 6px; font-size: 20px; }
 .dialog h3 { margin: 20px 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .dialog label { display: block; margin: 16px 0 6px; font-size: 13px; color: var(--muted); }
+.detected { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; }
+.detected label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; }
+.detected input { accent-color: var(--accent-strong); }
+.detected .path { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.detected .tag { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+#run-detected { margin-bottom: 4px; }
 .dialog .check { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--text); cursor: pointer; }
 .dialog .check input { margin-top: 3px; accent-color: var(--accent-strong); }
 .dialog input[type="text"] {

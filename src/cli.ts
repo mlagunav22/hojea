@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { defaultDbPath, openDb } from "./index/db.js";
+import { detectFolders } from "./index/folders.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
 import { MARK_END, MARK_START, search, smartSearch, stats } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
@@ -54,6 +55,7 @@ Opciones:
   --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
   --no-open          No abre el navegador automáticamente (ui)
   --no-watch         No vigila las carpetas indexadas (ui)
+  --auto             Indexa las carpetas habituales de este equipo: Documentos, Escritorio, Descargas, OneDrive (index)
   --ocr              Lee con OCR los PDF escaneados, en español e inglés (index, watch, ui; más lento)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
@@ -72,6 +74,7 @@ async function main(): Promise<number> {
       "no-open": { type: "boolean", default: false },
       "no-watch": { type: "boolean", default: false },
       ocr: { type: "boolean", default: false },
+      auto: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -84,11 +87,12 @@ async function main(): Promise<number> {
 
   switch (command) {
     case "index": {
-      if (!rest.length) {
-        console.error("Indica al menos una carpeta.");
+      const folders = values.auto ? detectFolders().map((folder) => folder.path) : rest;
+      if (!folders.length) {
+        console.error(values.auto ? "No he encontrado carpetas habituales en este equipo." : "Indica al menos una carpeta, o usa --auto.");
         return 1;
       }
-      for (const folder of rest) {
+      for (const folder of folders) {
         const report = await indexFolder(db, folder, {
           ocr: values.ocr,
           onFile: values.verbose ? (path, status) => console.log(dim(`${status.padEnd(9)} ${path}`)) : undefined,

@@ -26,6 +26,8 @@ const els = {
   dialog: $("index-dialog"),
   indexForm: $("index-form"),
   folder: $("folder"),
+  detected: $("detected"),
+  runDetected: $("run-detected"),
   ocr: $("ocr"),
   runIndex: $("run-index"),
   closeIndex: $("close-index"),
@@ -154,10 +156,13 @@ function renderHit(hit) {
 function showEmpty(title, lines, withButton = false) {
   els.empty.replaceChildren(el("h2", "", title), ...lines.map((line) => el("p", "", line)));
   if (withButton) {
-    const button = el("button", "btn primary", "Indexar una carpeta");
-    button.type = "button";
-    button.addEventListener("click", openIndexDialog);
-    els.empty.append(button);
+    const all = el("button", "btn primary", "Indexar mi equipo");
+    all.type = "button";
+    all.addEventListener("click", indexMyComputer);
+    const one = el("button", "btn ghost", "Elegir carpetas");
+    one.type = "button";
+    one.addEventListener("click", openIndexDialog);
+    els.empty.append(all, one);
   }
   els.empty.hidden = false;
 }
@@ -174,7 +179,7 @@ async function runSearch() {
     els.results.replaceChildren();
     els.summary.textContent = "";
     if (indexedFiles === 0) {
-      showEmpty("Aún no hay nada indexado", ["Indexa una carpeta y podrás buscar por lo que hay dentro de tus documentos."], true);
+      showEmpty("Aún no hay nada indexado", ["Peek puede indexar tus carpetas de Documentos, Escritorio, Descargas y OneDrive, o las que elijas, y podrás buscar por lo que hay dentro."], true);
     } else {
       showEmpty("¿Qué estás buscando?", ["Escribe una palabra o una frase entre comillas y Peek la encontrará dentro de tus archivos, aunque no esté en el nombre."]);
     }
@@ -249,11 +254,91 @@ function setStatus(text, kind = "") {
   els.indexStatus.className = `status ${kind}`.trim();
 }
 
+let detectedFolders = [];
+
+async function loadDetected() {
+  const data = await api("/api/folders");
+  detectedFolders = data.folders;
+  els.detected.replaceChildren(
+    ...(detectedFolders.length
+      ? detectedFolders.map((folder) => {
+          const row = el("li");
+          const label = el("label");
+          const box = el("input");
+          box.type = "checkbox";
+          box.value = folder.path;
+          box.checked = !folder.indexed;
+          label.append(box, el("strong", "", folder.label), el("span", "path", folder.path));
+          if (folder.indexed) label.append(el("span", "tag", "ya indexada"));
+          row.append(label);
+          return row;
+        })
+      : [el("li", "", "No he encontrado carpetas habituales; indica una a mano.")]),
+  );
+  els.runDetected.disabled = !detectedFolders.length;
+}
+
 function openIndexDialog() {
   setStatus("");
   loadStats().catch(() => {});
+  loadDetected().catch(() => {});
   if (!els.dialog.open) els.dialog.showModal();
-  els.folder.focus();
+}
+
+function setBusy(busy) {
+  els.runIndex.disabled = busy;
+  els.runDetected.disabled = busy || !detectedFolders.length;
+}
+
+async function runIndexing(payload) {
+  setBusy(true);
+  setStatus("Indexando… puede tardar un poco si hay muchos archivos.");
+  const poll = setInterval(async () => {
+    try {
+      const info = await api("/api/stats");
+      if (info.progress) {
+        const where = info.progress.count > 1 ? ` (carpeta ${info.progress.index} de ${info.progress.count})` : "";
+        setStatus(`Indexando${where}: ${number.format(info.progress.scanned)} archivos revisados…`);
+      }
+    } catch {
+      // Si falla una consulta de progreso, la siguiente lo recupera.
+    }
+  }, 700);
+  try {
+    const report = await api("/api/index", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...payload, ocr: els.ocr.checked }),
+    });
+    setStatus(
+      `Listo: ${number.format(report.scanned)} archivos revisados, ${number.format(report.added)} nuevos, ${number.format(report.updated)} actualizados, ${report.failed} con error.`,
+      "ok",
+    );
+    await loadStats();
+    await loadDetected();
+    runSearch();
+  } catch (error) {
+    setStatus(error.message, "error");
+  } finally {
+    clearInterval(poll);
+    setBusy(false);
+  }
+}
+
+async function indexMyComputer() {
+  openIndexDialog();
+  try {
+    await loadDetected();
+  } catch (error) {
+    setStatus(error.message, "error");
+    return;
+  }
+  const pending = detectedFolders.filter((folder) => !folder.indexed).map((folder) => folder.path);
+  if (!pending.length) {
+    setStatus(detectedFolders.length ? "Las carpetas habituales ya están indexadas." : "No he encontrado carpetas habituales; indica una a mano.");
+    return;
+  }
+  await runIndexing({ folders: pending });
 }
 
 els.form.addEventListener("submit", (event) => {
@@ -265,27 +350,22 @@ els.q.addEventListener("input", scheduleSearch);
 els.openIndex.addEventListener("click", openIndexDialog);
 els.closeIndex.addEventListener("click", () => els.dialog.close());
 
-els.indexForm.addEventListener("submit", async (event) => {
+els.indexForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  els.runIndex.disabled = true;
-  setStatus("Indexando… puede tardar un poco si hay muchos archivos.");
-  try {
-    const report = await api("/api/index", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ folder: els.folder.value, ocr: els.ocr.checked }),
-    });
-    setStatus(
-      `Listo: ${report.scanned} archivos revisados, ${report.added} nuevos, ${report.updated} actualizados, ${report.failed} con error.`,
-      "ok",
-    );
-    await loadStats();
-    runSearch();
-  } catch (error) {
-    setStatus(error.message, "error");
-  } finally {
-    els.runIndex.disabled = false;
+  if (!els.folder.value.trim()) {
+    setStatus("Escribe la ruta de una carpeta, o marca arriba las que quieras.", "error");
+    return;
   }
+  runIndexing({ folder: els.folder.value });
+});
+
+els.runDetected.addEventListener("click", () => {
+  const chosen = [...els.detected.querySelectorAll("input:checked")].map((box) => box.value);
+  if (!chosen.length) {
+    setStatus("Marca al menos una carpeta.", "error");
+    return;
+  }
+  runIndexing({ folders: chosen });
 });
 
 document.addEventListener("keydown", (event) => {

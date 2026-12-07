@@ -2,11 +2,12 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
-import { indexFolder } from "../index/indexer.js";
+import { detectFolders, type DetectedFolder } from "../index/folders.js";
+import { indexFolder, type IndexReport } from "../index/indexer.js";
 import { search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
@@ -24,6 +25,8 @@ export interface UiServerOptions {
   watching?: () => string[];
   /** Se llama tras indexar una carpeta desde la página (para empezar a vigilarla). */
   onIndexed?: (root: string) => void;
+  /** Carpetas habituales que se proponen indexar. Se puede sustituir en las pruebas. */
+  detect?: () => DetectedFolder[];
 }
 
 export interface UiServer {
@@ -36,6 +39,14 @@ export interface UiServer {
 const HOST = "127.0.0.1";
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_LIMIT = 100;
+const MAX_FOLDERS = 20;
+
+interface Progress {
+  folder: string;
+  index: number;
+  count: number;
+  scanned: number;
+}
 
 const STATIC_FILES: Record<string, { file: string; type: string }> = {
   "/": { file: "index.html", type: "text/html; charset=utf-8" },
@@ -103,6 +114,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
   const assetsDir = resolve(options.assetsDir ?? defaultAssetsDir());
   const token = randomBytes(24).toString("hex");
   let indexing = false;
+  let progress: Progress | null = null;
   let allowedHosts = new Set<string>();
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -156,35 +168,68 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
     }
 
     if (req.method === "GET" && url.pathname === "/api/stats") {
-      sendJson(res, 200, { ...stats(db), indexing, watching: options.watching?.() ?? [], ocr: options.ocr ?? false, extensions: SUPPORTED_EXTENSIONS });
+      sendJson(res, 200, { ...stats(db), indexing, progress, watching: options.watching?.() ?? [], ocr: options.ocr ?? false, extensions: SUPPORTED_EXTENSIONS });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/folders") {
+      const roots = (db.prepare("SELECT DISTINCT root FROM files").all() as { root: string }[]).map((row) => row.root);
+      const folders = (options.detect ?? detectFolders)().map((folder) => ({
+        ...folder,
+        indexed: roots.some((root) => folder.path === root || folder.path.startsWith(root + sep)),
+      }));
+      sendJson(res, 200, { folders });
       return;
     }
 
     if (req.method === "POST" && url.pathname === "/api/index") {
       const body = await readJson(req, res);
       if (!body) return;
-      const folder = body.folder;
-      if (typeof folder !== "string" || !folder.trim()) {
+      const requested = Array.isArray(body.folders) ? body.folders : [body.folder];
+      if (
+        !requested.length ||
+        requested.length > MAX_FOLDERS ||
+        requested.some((folder) => typeof folder !== "string" || !folder.trim())
+      ) {
         sendJson(res, 400, { error: "Indica la carpeta" });
         return;
       }
-      const target = resolve(folder.trim());
-      const info = await stat(target).catch(() => null);
-      if (!info?.isDirectory()) {
-        sendJson(res, 400, { error: "Esa carpeta no existe" });
-        return;
+      const targets = [...new Set((requested as string[]).map((folder) => resolve(folder.trim())))];
+      for (const target of targets) {
+        if (!(await stat(target).catch(() => null))?.isDirectory()) {
+          sendJson(res, 400, { error: targets.length > 1 ? `La carpeta ${target} no existe` : "Esa carpeta no existe" });
+          return;
+        }
       }
       if (indexing) {
         sendJson(res, 409, { error: "Ya se está indexando otra carpeta" });
         return;
       }
       indexing = true;
+      const ocr = typeof body.ocr === "boolean" ? body.ocr : (options.ocr ?? false);
       try {
-        const report = await indexFolder(db, target, { ocr: typeof body.ocr === "boolean" ? body.ocr : (options.ocr ?? false) });
-        options.onIndexed?.(target);
-        sendJson(res, 200, report);
+        const reports: IndexReport[] = [];
+        for (const [index, target] of targets.entries()) {
+          progress = { folder: target, index: index + 1, count: targets.length, scanned: 0 };
+          const current = progress;
+          reports.push(await indexFolder(db, target, { ocr, onFile: () => void current.scanned++ }));
+          options.onIndexed?.(target);
+        }
+        const total = (key: Exclude<keyof IndexReport, "root">) => reports.reduce((sum, report) => sum + report[key], 0);
+        sendJson(res, 200, {
+          ...reports[0],
+          root: targets.length === 1 ? reports[0].root : targets.join(", "),
+          scanned: total("scanned"),
+          added: total("added"),
+          updated: total("updated"),
+          unchanged: total("unchanged"),
+          removed: total("removed"),
+          failed: total("failed"),
+          reports,
+        });
       } finally {
         indexing = false;
+        progress = null;
       }
       return;
     }

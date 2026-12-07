@@ -42,10 +42,14 @@
 
   <dialog id="index-dialog" class="dialog">
     <form id="index-form" method="dialog">
-      <h2>Indexar una carpeta</h2>
-      <p class="hint">Escribe la ruta de la carpeta con tus documentos. Peek leerá Word, Excel, PowerPoint, PDF y texto, y solo volverá a procesar lo que cambie.</p>
+      <h2>Indexar carpetas</h2>
+      <p class="hint">Peek lee Word, Excel, PowerPoint, PDF, correos y texto, guarda el nombre de todo lo demás y solo vuelve a procesar lo que cambia.</p>
+      <h3>Carpetas detectadas en este equipo</h3>
+      <ul id="detected" class="detected"></ul>
+      <button id="run-detected" class="btn primary" type="button">Indexar las seleccionadas</button>
+      <h3>O indica otra carpeta</h3>
       <label for="folder">Ruta de la carpeta</label>
-      <input id="folder" type="text" placeholder="C:\Users\Marina\Documents" spellcheck="false" required>
+      <input id="folder" type="text" placeholder="C:\Users\Marina\Documents" spellcheck="false">
       <label class="check"><input id="ocr" type="checkbox"> Leer también los PDF escaneados (OCR en español e inglés, más lento)</label>
       <p id="index-status" class="status" aria-live="polite"></p>
       <h3>Carpetas indexadas</h3>

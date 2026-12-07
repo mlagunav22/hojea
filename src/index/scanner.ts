@@ -15,12 +15,22 @@ export interface ScanOptions {
   ignoredDirs: Set<string>;
 }
 
+// En minúsculas: en Windows los nombres de carpeta no distinguen mayúsculas.
 export const DEFAULT_IGNORED_DIRS = new Set([
   "node_modules",
-  "$RECYCLE.BIN",
-  "System Volume Information",
+  "$recycle.bin",
+  "system volume information",
   "__pycache__",
+  "appdata",
+  "program files",
+  "program files (x86)",
+  "programdata",
+  "site-packages",
 ]);
+
+export function isIgnoredDir(name: string, ignored: ReadonlySet<string> = DEFAULT_IGNORED_DIRS): boolean {
+  return ignored.has(name.toLowerCase());
+}
 
 export const DEFAULT_MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -52,7 +62,7 @@ export async function* scan(
       if (skipName(entry.name)) continue;
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!ignored.has(entry.name)) yield* walk(full);
+        if (!isIgnoredDir(entry.name, ignored)) yield* walk(full);
       } else if (entry.isFile()) {
         try {
           const info = await stat(full);
