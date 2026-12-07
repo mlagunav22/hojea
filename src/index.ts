@@ -1,6 +1,6 @@
 export { extractText, isSupported, SUPPORTED_EXTENSIONS } from "./extractors/index.js";
 export { openDb, defaultDbPath, type Db } from "./index/db.js";
-export { indexFolder, forgetFolder, type IndexReport, type IndexOptions } from "./index/indexer.js";
+export { indexFolder, indexFile, removePath, forgetFolder, type IndexReport, type IndexOptions } from "./index/indexer.js";
 export {
   search,
   smartSearch,
@@ -15,3 +15,4 @@ export {
   type IndexStats,
 } from "./index/search.js";
 export { suggestTerms, editDistance, maxDistance, normalizeTerm } from "./index/fuzzy.js";
+export { createWatcher, type Watcher, type WatcherOptions, type WatchEvent } from "./watch.js";

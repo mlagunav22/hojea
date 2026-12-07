@@ -6,6 +6,7 @@ import { forgetFolder, indexFolder } from "./index/indexer.js";
 import { MARK_END, MARK_START, search, smartSearch, stats } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
 import { startUiServer } from "./ui/server.js";
+import { createWatcher } from "./watch.js";
 
 const useColor = process.stdout.isTTY === true;
 const bold = (text: string) => (useColor ? `\u001b[1m${text}\u001b[22m` : text);
@@ -41,7 +42,8 @@ Uso:
   peek search <texto>         Busca en el contenido indexado
   peek forget <carpeta>       Quita una carpeta del índice
   peek stats                  Muestra qué hay indexado
-  peek ui                     Abre la interfaz en el navegador
+  peek watch [carpeta...]     Vigila carpetas y reindexa al guardar, crear o borrar archivos
+  peek ui                     Abre la interfaz en el navegador (vigila las carpetas indexadas)
 
 Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
@@ -51,6 +53,7 @@ Opciones:
   --verbose          Muestra cada archivo procesado (index)
   --port <n>         Puerto de la interfaz (ui; por defecto uno libre)
   --no-open          No abre el navegador automáticamente (ui)
+  --no-watch         No vigila las carpetas indexadas (ui)
 
 Formatos: ${SUPPORTED_EXTENSIONS.join(" ")}`);
 }
@@ -66,6 +69,7 @@ async function main(): Promise<number> {
       verbose: { type: "boolean", default: false },
       port: { type: "string" },
       "no-open": { type: "boolean", default: false },
+      "no-watch": { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -139,7 +143,14 @@ async function main(): Promise<number> {
         console.error("El puerto no es válido.");
         return 1;
       }
-      const server = await startUiServer({ db, port });
+      const watcher = values["no-watch"] ? null : createWatcher(db);
+      for (const { root } of stats(db).roots) watcher?.add(root);
+      const server = await startUiServer({
+        db,
+        port,
+        watching: () => watcher?.roots() ?? [],
+        onIndexed: (root) => void watcher?.add(root),
+      });
       console.log(`Peek está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
       if (!values["no-open"]) openInBrowser(server.url);
       await new Promise<void>((done) => {
@@ -147,6 +158,31 @@ async function main(): Promise<number> {
         process.once("SIGTERM", done);
       });
       await server.close();
+      await watcher?.close();
+      db.close();
+      return 0;
+    }
+    case "watch": {
+      for (const folder of rest) {
+        const report = await indexFolder(db, folder);
+        console.log(`${bold(report.root)}\n  ${report.scanned} archivos revisados`);
+      }
+      const watcher = createWatcher(db, {
+        onChange: ({ path, status }) => console.log(dim(`${status.padEnd(9)} ${path}`)),
+        onError: (error, root) => console.error(`No se pudo vigilar ${root}: ${error.message}`),
+      });
+      const roots = rest.length ? rest : stats(db).roots.map((entry) => entry.root);
+      if (!roots.length) {
+        console.error("No hay carpetas indexadas. Indica una: peek watch <carpeta>");
+        return 1;
+      }
+      for (const root of roots) watcher.add(root);
+      console.log(`Vigilando ${watcher.roots().length} carpeta${watcher.roots().length === 1 ? "" : "s"}. ${dim("Pulsa Ctrl+C para parar.")}`);
+      await new Promise<void>((done) => {
+        process.once("SIGINT", done);
+        process.once("SIGTERM", done);
+      });
+      await watcher.close();
       db.close();
       return 0;
     }

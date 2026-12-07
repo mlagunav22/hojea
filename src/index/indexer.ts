@@ -1,7 +1,9 @@
-import { basename, extname, resolve } from "node:path";
+import { stat } from "node:fs/promises";
+import { basename, extname, resolve, sep } from "node:path";
 import { DEFAULT_MAX_CHARS, extractText } from "../extractors/index.js";
 import type { Db } from "./db.js";
-import { scan, type ScanOptions } from "./scanner.js";
+import { DEFAULT_MAX_FILE_SIZE, scan, type ScanOptions } from "./scanner.js";
+import { isSupported } from "../extractors/index.js";
 
 export interface IndexReport {
   root: string;
@@ -137,4 +139,96 @@ export function forgetFolder(db: Db, folder: string): number {
   });
   remove();
   return ids.length;
+}
+
+export type FileStatus = "added" | "updated" | "unchanged" | "failed" | "removed" | "skipped";
+
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/** Quita del índice un archivo o todo lo que cuelga de una carpeta. Devuelve cuántos archivos quitó. */
+export function removePath(db: Db, path: string): number {
+  const target = resolve(path);
+  const rows = db
+    .prepare("SELECT id FROM files WHERE path = @target OR path LIKE @prefix ESCAPE '\\'")
+    .all({ target, prefix: `${escapeLike(target + sep)}%` }) as { id: number }[];
+  const deleteFts = db.prepare("DELETE FROM fts WHERE rowid = ?");
+  const deleteFile = db.prepare("DELETE FROM files WHERE id = ?");
+  db.transaction(() => {
+    for (const { id } of rows) {
+      deleteFts.run(id);
+      deleteFile.run(id);
+    }
+  })();
+  return rows.length;
+}
+
+/**
+ * Actualiza un solo archivo del índice (nuevo, cambiado o borrado) sin recorrer
+ * la carpeta entera. `root` es la carpeta indexada a la que pertenece.
+ */
+export async function indexFile(
+  db: Db,
+  root: string,
+  filePath: string,
+  options: Pick<IndexOptions, "maxChars" | "maxFileSize"> = {},
+): Promise<FileStatus> {
+  const path = resolve(filePath);
+  const info = await stat(path).catch(() => null);
+  const name = basename(path);
+  const hidden = name.startsWith(".") || name.startsWith("~$");
+  const usable =
+    info?.isFile() === true &&
+    !hidden &&
+    isSupported(name) &&
+    info.size <= (options.maxFileSize ?? DEFAULT_MAX_FILE_SIZE);
+  if (!usable) return removePath(db, path) > 0 ? "removed" : "skipped";
+
+  const mtimeMs = Math.floor(info.mtimeMs);
+  const existing = db.prepare("SELECT id, size, mtime_ms FROM files WHERE path = ?").get(path) as
+    | { id: number; size: number; mtime_ms: number }
+    | undefined;
+  if (existing && existing.size === info.size && existing.mtime_ms === mtimeMs) return "unchanged";
+
+  let body = "";
+  let error: string | null = null;
+  try {
+    body = (await extractText(path, options.maxChars ?? DEFAULT_MAX_CHARS)) ?? "";
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : String(cause);
+  }
+  const row = {
+    path,
+    root: resolve(root),
+    name,
+    ext: extname(path).toLowerCase(),
+    size: info.size,
+    mtimeMs,
+    indexedAt: Date.now(),
+    error,
+  };
+  db.transaction(() => {
+    let id: number;
+    if (existing) {
+      id = existing.id;
+      db.prepare(
+        `UPDATE files SET root = @root, name = @name, ext = @ext, size = @size,
+           mtime_ms = @mtimeMs, indexed_at = @indexedAt, error = @error WHERE id = @id`,
+      ).run({ ...row, id });
+      db.prepare("DELETE FROM fts WHERE rowid = ?").run(id);
+    } else {
+      id = Number(
+        db
+          .prepare(
+            `INSERT INTO files (path, root, name, ext, size, mtime_ms, indexed_at, error)
+             VALUES (@path, @root, @name, @ext, @size, @mtimeMs, @indexedAt, @error)`,
+          )
+          .run(row).lastInsertRowid,
+      );
+    }
+    db.prepare("INSERT INTO fts (rowid, name, body) VALUES (?, ?, ?)").run(id, readableName(path), body);
+  })();
+  if (error) return "failed";
+  return existing ? "updated" : "added";
 }

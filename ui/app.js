@@ -221,13 +221,14 @@ async function loadStats() {
   const info = await api("/api/stats");
   indexedFiles = info.files;
   els.stats.textContent = info.files
-    ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}`
+    ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}${info.watching?.length ? " · al día" : ""}`
     : "";
   els.roots.replaceChildren(
     ...(info.roots.length
       ? info.roots.map((root) => {
           const row = el("li");
-          row.append(el("span", "", root.root), el("span", "", number.format(root.files)));
+          const watched = info.watching?.includes(root.root) ? " · vigilada" : "";
+          row.append(el("span", "", root.root + watched), el("span", "", number.format(root.files)));
           return row;
         })
       : [el("li", "", "Todavía ninguna")]),

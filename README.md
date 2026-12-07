@@ -27,6 +27,7 @@ informe.docx
 - **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
 - Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
+- **Vigilante de carpetas** (`peek watch`, y automático en `peek ui`): al guardar, crear, renombrar o borrar un archivo, el índice se actualiza solo, sin volver a recorrer la carpeta.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
 - **Interfaz en el navegador** (`peek ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
 
@@ -39,7 +40,8 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 ```
 
 - `src/extractors`: un lector por formato. Los formatos de Office son archivos zip con XML, así que se leen sin Office instalado.
-- `src/index`: recorrido de carpetas, base de datos y búsqueda.
+- `src/index`: recorrido de carpetas, base de datos, búsqueda y corrección de erratas.
+- `src/watch.ts`: vigilante de carpetas que actualiza solo lo que cambia.
 - `src/ui` y `ui/`: servidor local y página de la interfaz (HTML, CSS y JS sin dependencias).
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
@@ -55,10 +57,11 @@ npm run peek -- index "C:\Users\tu-usuario\Documents"
 npm run peek -- search pepito
 npm run peek -- search "ciudad real" --ext docx,xlsx
 npm run peek -- stats
+npm run peek -- watch "C:\Users\tu-usuario\Documents"
 npm run peek -- ui
 ```
 
-Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`.
+Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones: `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`.
 
 ### Interfaz
 
@@ -81,7 +84,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Lectores de texto para Office, PDF y texto plano
 - [x] Índice SQLite FTS5 con ranking
 - [x] Búsqueda sin tildes ni mayúsculas
-- [ ] Vigilante de carpetas que reindexa al guardar un archivo
+- [x] Vigilante de carpetas que reindexa al guardar un archivo
 - [x] Tolerancia a erratas (`pepit0` → "Pepito")
 - [x] Interfaz local en el navegador (`peek ui`)
 - [ ] Ventana de escritorio propia con vista previa del documento
