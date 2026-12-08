@@ -11,7 +11,7 @@ let folder: string;
 let db: Db;
 
 beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), "peek-ocr-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-ocr-"));
   copyFileSync(join(fixtures, "escaneado.pdf"), join(folder, "escaneado.pdf"));
   copyFileSync(join(fixtures, "contrato.pdf"), join(folder, "contrato.pdf"));
   db = openDb(":memory:");

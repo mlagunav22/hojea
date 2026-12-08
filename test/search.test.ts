@@ -20,7 +20,7 @@ let folder: string;
 let db: Db;
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "peek-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-"));
   for (const name of ["informe.docx", "datos.xlsx", "presentacion.pptx", "contrato.pdf", "notas.txt"]) {
     copyFileSync(join(fixtures, name), join(folder, name));
   }

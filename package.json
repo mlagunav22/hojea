@@ -1,17 +1,17 @@
 {
-  "name": "peek",
+  "name": "hojea",
   "version": "0.1.0",
   "description": "Buscador de documentos por contenido para Windows: encuentra palabras dentro de Word, Excel, PowerPoint y PDF.",
   "private": true,
   "type": "module",
   "bin": {
-    "peek": "dist/cli.js"
+    "hojea": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "peek": "tsx src/cli.ts",
+    "hojea": "tsx src/cli.ts",
     "desktop": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis"
   },
@@ -44,8 +44,8 @@
   "main": "dist/desktop/main.js",
   "author": "Marina",
   "build": {
-    "appId": "com.mlagunav22.peek",
-    "productName": "Peek",
+    "appId": "com.mlagunav22.hojea",
+    "productName": "Hojea",
     "asar": false,
     "directories": {
       "output": "release",
@@ -74,7 +74,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "language": "3082",
-      "shortcutName": "Peek"
+      "shortcutName": "Hojea"
     },
     "npmRebuild": false
   }

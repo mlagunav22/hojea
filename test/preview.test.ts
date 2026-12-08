@@ -12,7 +12,7 @@ let db: Db;
 let server: UiServer;
 
 beforeAll(async () => {
-  folder = mkdtempSync(join(tmpdir(), "peek-preview-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-preview-"));
   copyFileSync(join(fixtures, "informe.docx"), join(folder, "informe.docx"));
   copyFileSync(join(fixtures, "escaneado.pdf"), join(folder, "escaneado.pdf"));
   writeFileSync(join(folder, "largo.txt"), "relleno ".repeat(2000) + "TESORO escondido " + "relleno ".repeat(2000));
@@ -92,7 +92,7 @@ describe("vista previa", () => {
 
 describe("interfaz: /api/preview", () => {
   const get = (query: string, token = server.token) =>
-    fetch(new URL(`/api/preview?${query}`, server.url), { headers: { "x-peek-token": token } });
+    fetch(new URL(`/api/preview?${query}`, server.url), { headers: { "x-hojea-token": token } });
 
   it("devuelve la vista previa de un archivo indexado", async () => {
     const response = await get(`path=${encodeURIComponent(join(folder, "informe.docx"))}&q=pepito`);

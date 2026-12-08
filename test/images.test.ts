@@ -13,7 +13,7 @@ let folder: string;
 let db: Db;
 
 beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), "peek-img-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-img-"));
   for (const name of images) copyFileSync(join(fixtures, name), join(folder, name));
   // Un icono diminuto: demasiado pequeño para tener texto.
   copyFileSync(join(fixtures, "paisaje.png"), join(folder, "paisaje.png"));

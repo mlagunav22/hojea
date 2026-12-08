@@ -1,15 +1,15 @@
-# Peek
+# Hojea
 
 Buscador de documentos por contenido para Windows. Escribes una palabra, por ejemplo un nombre, y te dice en qué archivos aparece **por dentro**: Word, Excel, PowerPoint, PDF y más. Todo ocurre en tu ordenador, sin subir nada a ninguna parte.
 
-> *Peek*: en inglés, echar un vistazo rápido al interior de algo.
+> *Hojea*: de hojear, echar un vistazo rápido al interior de algo.
 
 ## Para qué sirve
 
-El buscador de Windows localiza archivos por nombre y falla a menudo con el contenido. Peek lee el texto de tus documentos, lo guarda en un índice local y responde en milisegundos.
+El buscador de Windows localiza archivos por nombre y falla a menudo con el contenido. Hojea lee el texto de tus documentos, lo guarda en un índice local y responde en milisegundos.
 
 ```
-$ peek search pepito perez
+$ hojea search pepito perez
 
 informe.docx
   C:\Documentos\informe.docx
@@ -28,9 +28,9 @@ informe.docx
 - **Tolera erratas**: si una palabra no existe en ningún documento, propone las del índice que se le parecen (`pepit0` → "Pepito", `migracon` → "migración") y te dice qué ha corregido.
 - Ordena por relevancia (BM25) y muestra el fragmento con la coincidencia marcada.
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
-- **Vigilante de carpetas** (`peek watch`, y automático en `peek ui`): al guardar, crear, renombrar o borrar un archivo, el índice se actualiza solo, sin volver a recorrer la carpeta.
+- **Vigilante de carpetas** (`hojea watch`, y automático en `hojea ui`): al guardar, crear, renombrar o borrar un archivo, el índice se actualiza solo, sin volver a recorrer la carpeta.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
-- **Interfaz en el navegador** (`peek ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
+- **Interfaz en el navegador** (`hojea ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
 
 ## Cómo funciona
 
@@ -47,7 +47,7 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 - `src/desktop`: ventana de escritorio (Electron) que reutiliza esa misma página.
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
-El índice vive en `%APPDATA%\Peek\index.db` en Windows y en `~/.local/share/peek/index.db` en Linux. Se puede cambiar con `--db` o con la variable `PEEK_DB`.
+El índice vive en `%APPDATA%\Hojea\index.db` en Windows y en `~/.local/share/hojea/index.db` en Linux. Se puede cambiar con `--db` o con la variable `HOJEA_DB`. Si ya tenías un índice de cuando la aplicación se llamaba Peek (`%APPDATA%\Peek` o `~/.local/share/peek`), se sigue usando.
 
 ## Uso
 
@@ -55,21 +55,21 @@ Requiere Node.js 22 o superior.
 
 ```bash
 npm install
-npm run peek -- index "C:\Users\tu-usuario\Documents"
-npm run peek -- index --auto
-npm run peek -- search pepito
-npm run peek -- search "ciudad real" --ext docx,xlsx
-npm run peek -- search contrato --since 3m --min-size 1MB --in "C:\Users\tu-usuario\Documents\Clientes"
-npm run peek -- stats
-npm run peek -- watch "C:\Users\tu-usuario\Documents"
-npm run peek -- ui
+npm run hojea -- index "C:\Users\tu-usuario\Documents"
+npm run hojea -- index --auto
+npm run hojea -- search pepito
+npm run hojea -- search "ciudad real" --ext docx,xlsx
+npm run hojea -- search contrato --since 3m --min-size 1MB --in "C:\Users\tu-usuario\Documents\Clientes"
+npm run hojea -- stats
+npm run hojea -- watch "C:\Users\tu-usuario\Documents"
+npm run hojea -- ui
 ```
 
 Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
 
 ### Vista previa
 
-En la interfaz, el botón **Vista previa** de cada resultado (o un clic en su nombre) abre el texto que Peek ha indexado del archivo, con tus palabras marcadas. Puedes saltar entre coincidencias con **Anterior** y **Siguiente** (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia.
+En la interfaz, el botón **Vista previa** de cada resultado (o un clic en su nombre) abre el texto que Hojea ha indexado del archivo, con tus palabras marcadas. Puedes saltar entre coincidencias con **Anterior** y **Siguiente** (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia.
 
 ### Filtrar por fecha, carpeta y tamaño
 
@@ -79,33 +79,33 @@ Además del tipo de archivo, los resultados se pueden acotar por cuándo se modi
 - `--in <carpeta>`: solo archivos de esa carpeta y las de dentro.
 - `--min-size` y `--max-size`: `500KB`, `2MB`, `1,5GB`.
 
-Los filtros se combinan entre sí y con el tipo de archivo, y también valen cuando Peek corrige una errata.
+Los filtros se combinan entre sí y con el tipo de archivo, y también valen cuando Hojea corrige una errata.
 
 ### Indexar el equipo con un clic
 
-En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Peek nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
+En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
 
 ### Imágenes y PDF escaneados (OCR)
 
-Un PDF escaneado, una captura de pantalla o la foto de un cartel son solo imágenes, así que no tienen texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Peek lee las imágenes (PNG, JPG, WebP, BMP, GIF y TIFF) y dibuja las páginas sin texto de los PDF y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
+Un PDF escaneado, una captura de pantalla o la foto de un cartel son solo imágenes, así que no tienen texto que leer. Con `--ocr` (o la casilla del cuadro de indexado en la interfaz) Hojea lee las imágenes (PNG, JPG, WebP, BMP, GIF y TIFF) y dibuja las páginas sin texto de los PDF y las lee con [Tesseract](https://github.com/naptha/tesseract.js) en español e inglés. Todo ocurre en tu equipo: los datos de idioma vienen en las dependencias y no se descarga nada.
 
 ```bash
-npm run peek -- index "C:\Users\tu-usuario\Escaneos" --ocr
+npm run hojea -- index "C:\Users\tu-usuario\Escaneos" --ocr
 ```
 
 Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, las imágenes y los PDF escaneados se encuentran por el nombre y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite. Se saltan las imágenes de menos de 8 KB (iconos) y de más de 30 MB, y se descartan las líneas sin letras ni números de verdad, para que una foto sin texto no llene el índice de basura.
 
-![Resultados de buscar «pepit0»: Peek corrige la errata y resalta la coincidencia](docs/light-resultados.png)
+![Resultados de buscar «pepit0»: Hojea corrige la errata y resalta la coincidencia](docs/light-resultados.png)
 
 ### Interfaz
 
-`peek ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
+`hojea ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
 
 Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
 
 ### Ventana de escritorio
 
-Peek también funciona como aplicación de escritorio, sin abrir el navegador: es la misma interfaz dentro de una ventana propia, con el vigilante de carpetas activo mientras está abierta.
+Hojea también funciona como aplicación de escritorio, sin abrir el navegador: es la misma interfaz dentro de una ventana propia, con el vigilante de carpetas activo mientras está abierta.
 
 ```bash
 npm install
@@ -122,7 +122,7 @@ Si tienes `ignore-scripts=true` en tu configuración de npm, el binario de Elect
 npm run dist
 ```
 
-Genera `release/Peek Setup <versión>.exe` (instalador NSIS, sin permisos de administrador, con elección de carpeta). `docs/release-workflow.yml` es una plantilla de GitHub Actions que construye el instalador en Windows y lo adjunta a una release cuando subes una etiqueta `v*`: cópiala a `.github/workflows/release.yml` para activarla. El instalador no está firmado, así que Windows SmartScreen avisará la primera vez.
+Genera `release/Hojea Setup <versión>.exe` (instalador NSIS, sin permisos de administrador, con elección de carpeta). `docs/release-workflow.yml` es una plantilla de GitHub Actions que construye el instalador en Windows y lo adjunta a una release cuando subes una etiqueta `v*`: cópiala a `.github/workflows/release.yml` para activarla. El instalador no está firmado, así que Windows SmartScreen avisará la primera vez.
 
 ## Pruebas
 
@@ -141,7 +141,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Búsqueda sin tildes ni mayúsculas
 - [x] Vigilante de carpetas que reindexa al guardar un archivo
 - [x] Tolerancia a erratas (`pepit0` → "Pepito")
-- [x] Interfaz local en el navegador (`peek ui`)
+- [x] Interfaz local en el navegador (`hojea ui`)
 - [x] Ventana de escritorio propia (Electron)
 - [x] Abrir el archivo o su carpeta desde el resultado
 - [x] Buscar también por nombre de archivo y de carpeta
@@ -154,7 +154,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 
 ## Límites conocidos
 
-- Dentro de un `.zip` solo se leen los formatos que Peek ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR (tampoco en sus imágenes).
+- Dentro de un `.zip` solo se leen los formatos que Hojea ya entiende (sin entrar en zips anidados, con un tope de 500 archivos y 200 MB descomprimidos) y nunca se usa OCR (tampoco en sus imágenes).
 - Los archivos cifrados con contraseña no se pueden leer y se anotan como error.
 - Las imágenes y los PDF que son solo imágenes solo se leen con `--ocr`; la calidad depende de la nitidez, y un texto a mano o muy pequeño suele salir mal.
 - De los archivos de más de 100 MB solo se guarda el nombre: no se lee su contenido.

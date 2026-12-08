@@ -5,7 +5,7 @@ import { terminateOcr } from "../extractors/ocr.js";
 import { startUiServer, type UiServer } from "../ui/server.js";
 import { createWatcher } from "../watch.js";
 
-// La ventana es la misma página que `peek ui`, servida en 127.0.0.1 desde este proceso.
+// La ventana es la misma página que `hojea ui`, servida en 127.0.0.1 desde este proceso.
 const db = openDb();
 const watcher = createWatcher(db);
 let server: UiServer | null = null;
@@ -27,7 +27,7 @@ async function createWindow(): Promise<void> {
     height: 760,
     minWidth: 520,
     minHeight: 420,
-    title: "Peek",
+    title: "Hojea",
     backgroundColor: "#14161a",
     autoHideMenuBar: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },

@@ -20,7 +20,7 @@ let folder: string;
 let db: Db;
 
 beforeAll(async () => {
-  folder = mkdtempSync(join(tmpdir(), "peek-formatos-"));
+  folder = mkdtempSync(join(tmpdir(), "hojea-formatos-"));
   for (const name of FILES) copyFileSync(join(fixtures, name), join(folder, name));
   db = openDb(":memory:");
   await indexFolder(db, folder);

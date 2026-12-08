@@ -38,15 +38,15 @@ function openInBrowser(url: string): void {
 }
 
 function help(): void {
-  console.log(`Peek: busca palabras dentro de tus documentos
+  console.log(`Hojea: busca palabras dentro de tus documentos
 
 Uso:
-  peek index <carpeta...>     Indexa (o actualiza) una o varias carpetas
-  peek search <texto>         Busca en el contenido indexado
-  peek forget <carpeta>       Quita una carpeta del índice
-  peek stats                  Muestra qué hay indexado
-  peek watch [carpeta...]     Vigila carpetas y reindexa al guardar, crear o borrar archivos
-  peek ui                     Abre la interfaz en el navegador (vigila las carpetas indexadas)
+  hojea index <carpeta...>     Indexa (o actualiza) una o varias carpetas
+  hojea search <texto>         Busca en el contenido indexado
+  hojea forget <carpeta>       Quita una carpeta del índice
+  hojea stats                  Muestra qué hay indexado
+  hojea watch [carpeta...]     Vigila carpetas y reindexa al guardar, crear o borrar archivos
+  hojea ui                     Abre la interfaz en el navegador (vigila las carpetas indexadas)
 
 Opciones:
   --db <ruta>        Base de datos del índice (por defecto: ${defaultDbPath()})
@@ -182,7 +182,7 @@ async function main(): Promise<number> {
         watching: () => watcher?.roots() ?? [],
         onIndexed: (root) => void watcher?.add(root),
       });
-      console.log(`Peek está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
+      console.log(`Hojea está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
       if (!values["no-open"]) openInBrowser(server.url);
       await new Promise<void>((done) => {
         process.once("SIGINT", done);
@@ -205,7 +205,7 @@ async function main(): Promise<number> {
       });
       const roots = rest.length ? rest : stats(db).roots.map((entry) => entry.root);
       if (!roots.length) {
-        console.error("No hay carpetas indexadas. Indica una: peek watch <carpeta>");
+        console.error("No hay carpetas indexadas. Indica una: hojea watch <carpeta>");
         return 1;
       }
       for (const root of roots) watcher.add(root);

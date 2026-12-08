@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { searchableName } from "./names.js";
@@ -7,13 +7,17 @@ import { searchableName } from "./names.js";
 export type Db = Database.Database;
 
 export function defaultDbPath(): string {
-  if (process.env.PEEK_DB) return process.env.PEEK_DB;
+  if (process.env.HOJEA_DB) return process.env.HOJEA_DB;
+  // Antes la aplicación se llamaba Peek: si ya hay un índice con ese nombre, se sigue usando.
+  const legacy = process.env.PEEK_DB;
+  if (legacy) return legacy;
+  const choose = (current: string, old: string): string => (existsSync(current) || !existsSync(old) ? current : old);
   if (process.platform === "win32") {
     const base = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
-    return join(base, "Peek", "index.db");
+    return choose(join(base, "Hojea", "index.db"), join(base, "Peek", "index.db"));
   }
   const base = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share");
-  return join(base, "peek", "index.db");
+  return choose(join(base, "hojea", "index.db"), join(base, "peek", "index.db"));
 }
 
 export function openDb(path: string = defaultDbPath()): Db {

@@ -12,7 +12,7 @@ let shared: Promise<Worker> | null = null;
 
 /** Reúne los datos de idioma en una sola carpeta, que es lo que tesseract.js espera. */
 function languageDir(): string {
-  const target = join(tmpdir(), "peek-tessdata");
+  const target = join(tmpdir(), "hojea-tessdata");
   mkdirSync(target, { recursive: true });
   for (const lang of OCR_LANGUAGES) {
     const file = `${lang}.traineddata.gz`;

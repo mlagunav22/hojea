@@ -11,7 +11,7 @@ const fixtures = join(import.meta.dirname, "fixtures");
 describe("detectFolders", () => {
   let home: string;
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), "peek-home-"));
+    home = mkdtempSync(join(tmpdir(), "hojea-home-"));
   });
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -32,7 +32,7 @@ describe("detectFolders", () => {
   });
 
   it("no propone una carpeta anidada dentro de otra", () => {
-    const nested = mkdtempSync(join(tmpdir(), "peek-home2-"));
+    const nested = mkdtempSync(join(tmpdir(), "hojea-home2-"));
     try {
       mkdirSync(join(nested, "Documents", "Escritorio"), { recursive: true });
       const found = detectFolders({ home: nested, platform: "win32", env: { OneDrive: join(nested, "Documents") } });
@@ -43,7 +43,7 @@ describe("detectFolders", () => {
   });
 
   it("en Linux respeta las carpetas XDG", () => {
-    const linux = mkdtempSync(join(tmpdir(), "peek-linux-"));
+    const linux = mkdtempSync(join(tmpdir(), "hojea-linux-"));
     try {
       mkdirSync(join(linux, ".config"));
       mkdirSync(join(linux, "Documentos"));
@@ -74,13 +74,13 @@ describe("interfaz: indexar varias carpetas", () => {
   let two: string;
   let db: Db;
   let server: UiServer;
-  const headers = () => ({ "x-peek-token": server.token, "content-type": "application/json" });
+  const headers = () => ({ "x-hojea-token": server.token, "content-type": "application/json" });
   const post = (body: unknown) =>
     fetch(new URL("/api/index", server.url), { method: "POST", headers: headers(), body: JSON.stringify(body) });
 
   beforeAll(async () => {
-    one = mkdtempSync(join(tmpdir(), "peek-uno-"));
-    two = mkdtempSync(join(tmpdir(), "peek-dos-"));
+    one = mkdtempSync(join(tmpdir(), "hojea-uno-"));
+    two = mkdtempSync(join(tmpdir(), "hojea-dos-"));
     copyFileSync(join(fixtures, "informe.docx"), join(one, "informe.docx"));
     copyFileSync(join(fixtures, "notas.txt"), join(two, "notas.txt"));
     db = openDb(":memory:");

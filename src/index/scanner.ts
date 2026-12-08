@@ -6,7 +6,7 @@ export interface FoundFile {
   path: string;
   size: number;
   mtimeMs: number;
-  /** Peek sabe leer su contenido. Si no, solo se indexa su nombre y su carpeta. */
+  /** Hojea sabe leer su contenido. Si no, solo se indexa su nombre y su carpeta. */
   readable: boolean;
 }
 

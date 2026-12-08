@@ -8,7 +8,7 @@ const MAX_ENTRY_BYTES = 50 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
 
 /**
- * Lee un .zip: extrae los archivos que Peek sabe leer (sin entrar en zips anidados) a una carpeta
+ * Lee un .zip: extrae los archivos que Hojea sabe leer (sin entrar en zips anidados) a una carpeta
  * temporal con nombres propios, para que un nombre malicioso nunca escriba fuera de ella.
  */
 export async function extractZip(
@@ -28,7 +28,7 @@ export async function extractZip(
     },
   });
 
-  const folder = await mkdtemp(join(tmpdir(), "peek-zip-"));
+  const folder = await mkdtemp(join(tmpdir(), "hojea-zip-"));
   const sections: string[] = [];
   try {
     let index = 0;
