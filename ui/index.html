@@ -8,6 +8,7 @@
   <title>Hojea</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M19 19l6 6' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <header class="top">
@@ -56,7 +57,7 @@
       <button id="toggle-preview" class="icon-btn" type="button" title="Mostrar u ocultar la vista previa" aria-label="Mostrar u ocultar la vista previa" aria-pressed="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
       </button>
-      <button id="open-settings" class="icon-btn" type="button" title="Ajustes e indexado" aria-label="Ajustes e indexado">
+      <button id="open-settings" class="icon-btn" type="button" title="Ajustes" aria-label="Ajustes">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
       </button>
     </div>
@@ -125,6 +126,73 @@
 
   <div id="menu" class="menu" role="menu" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="settings-dialog" class="dialog wide" aria-labelledby="settings-title">
+    <h2 id="settings-title">Ajustes</h2>
+    <p class="hint">Todo se guarda en este equipo. Nada sale de él.</p>
+
+    <h3>Apariencia</h3>
+    <div class="setting">
+      <span id="s-theme-l" class="setting-text">Tema<small>«Como el sistema» sigue el modo claro u oscuro de tu equipo.</small></span>
+      <select id="s-theme" aria-labelledby="s-theme-l">
+        <option value="system">Como el sistema</option>
+        <option value="light">Claro</option>
+        <option value="dark">Oscuro</option>
+      </select>
+    </div>
+    <div class="setting">
+      <span id="s-density-l" class="setting-text">Lista de archivos<small>Compacta deja ver más filas a la vez.</small></span>
+      <select id="s-density" aria-labelledby="s-density-l">
+        <option value="comfortable">Cómoda</option>
+        <option value="compact">Compacta</option>
+      </select>
+    </div>
+    <label class="setting">
+      <span class="setting-text">Mostrar la vista previa<small>El panel de la derecha con el contenido del archivo.</small></span>
+      <input id="s-preview" type="checkbox">
+    </label>
+
+    <h3>Búsqueda</h3>
+    <div class="setting">
+      <span id="s-limit-l" class="setting-text">Resultados por búsqueda</span>
+      <select id="s-limit" aria-labelledby="s-limit-l">
+        <option value="30">30</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+    <label class="setting">
+      <span class="setting-text">Corregir erratas<small>Si no hay resultados, prueba con palabras parecidas que sí existan en tus documentos.</small></span>
+      <input id="s-typos" type="checkbox">
+    </label>
+
+    <h3>Indexado</h3>
+    <label class="setting">
+      <span class="setting-text">Leer imágenes y PDF escaneados (OCR)<small>Español e inglés. Es más lento; se aplica la próxima vez que indexes.</small></span>
+      <input id="s-ocr" type="checkbox">
+    </label>
+    <ul id="s-roots" class="s-roots"></ul>
+    <div class="s-actions">
+      <button id="s-add" class="btn small" type="button">Añadir carpetas…</button>
+      <button id="s-reindex" class="btn small" type="button">Reindexar todo</button>
+      <button id="s-clear" class="btn small danger" type="button">Vaciar el índice</button>
+    </div>
+    <p id="s-status" class="status" aria-live="polite"></p>
+
+    <h3>Acerca de Hojea</h3>
+    <dl id="s-about" class="about"></dl>
+    <h3>Atajos de teclado</h3>
+    <ul class="keys">
+      <li><kbd>/</kbd> Ir al buscador</li>
+      <li><kbd>↑</kbd> <kbd>↓</kbd> Moverse por la lista · <kbd>Intro</kbd> abrir carpeta o archivo</li>
+      <li><kbd>Retroceso</kbd> Subir a la carpeta anterior</li>
+      <li><kbd>Esc</kbd> Cerrar menús y limpiar la búsqueda</li>
+    </ul>
+
+    <div class="actions">
+      <button id="s-close" class="btn primary" type="button">Cerrar</button>
+    </div>
+  </dialog>
 
   <dialog id="index-dialog" class="dialog">
     <form id="index-form" method="dialog">

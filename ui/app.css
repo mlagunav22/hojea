@@ -16,8 +16,26 @@
   color-scheme: dark;
 }
 
+/* Tema claro: lo elige el sistema, salvo que en Ajustes se haya fijado claro u oscuro. */
+:root[data-theme="light"] {
+  --bg: #f6f7fb;
+  --panel: #ffffff;
+  --panel-hover: #f1f3fa;
+  --line: #e2e5ef;
+  --text: #1b1e2b;
+  --muted: #5d6578;
+  --accent: #4f46e5;
+  --accent-strong: #4338ca;
+  --accent-text: #ffffff;
+  --mark-bg: #fef08a;
+  --mark-text: #422006;
+  --danger: #b91c1c;
+  --ok: #15803d;
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #f6f7fb;
     --panel: #ffffff;
     --panel-hover: #f1f3fa;
@@ -179,6 +197,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .rows { flex: 1; min-height: 0; margin: 0; padding: 4px 0 24px; list-style: none; overflow: auto; outline: none; }
 .row { position: relative; min-height: 38px; padding-top: 4px; padding-bottom: 4px; border-radius: 0; cursor: default; }
 .row:hover { background: var(--panel-hover); }
+:root[data-density="compact"] .row { min-height: 30px; padding-top: 1px; padding-bottom: 1px; }
+:root[data-density="compact"] .node { min-height: 26px; }
 .row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .rows:focus-visible .row[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
 .cell-name { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -315,3 +335,30 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .roots li:last-child { border-bottom: 0; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
+
+/* Ajustes */
+.dialog.wide { width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; }
+.dialog .setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 0; color: var(--text); font-size: 14px; border-bottom: 1px solid var(--line); }
+.setting-text { display: grid; gap: 2px; min-width: 0; }
+.setting-text small { color: var(--muted); font-size: 12.5px; }
+.dialog .setting select {
+  flex: none; font: inherit; font-size: 13.5px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+}
+.dialog .setting select:focus { outline: none; border-color: var(--accent); }
+.dialog .setting input[type="checkbox"] { flex: none; width: 18px; height: 18px; accent-color: var(--accent-strong); }
+.s-roots { list-style: none; margin: 8px 0 0; padding: 0; }
+.s-roots li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.s-roots .path { overflow-wrap: anywhere; font-size: 13px; }
+.s-roots .meta { grid-column: 1; color: var(--muted); font-size: 12px; }
+.s-roots .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.s-roots .empty-li { display: block; color: var(--muted); font-size: 13px; border-bottom: 0; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.btn.danger.armed { color: #fff; background: var(--danger); border-color: var(--danger); }
+.s-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.about { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 6px 0 0; font-size: 13px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; overflow-wrap: anywhere; }
+.keys { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.keys kbd { font: inherit; font-size: 12px; padding: 1px 6px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }

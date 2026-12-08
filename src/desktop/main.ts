@@ -22,6 +22,7 @@ async function createWindow(): Promise<void> {
       db,
       watching: () => watcher.roots(),
       onIndexed: (root) => void watcher.add(root),
+      onForgotten: (root) => watcher.remove(root),
     });
   }
   const origin = new URL(server.url).origin;
