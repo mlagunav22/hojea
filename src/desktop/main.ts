@@ -5,6 +5,10 @@ import { terminateOcr } from "../extractors/ocr.js";
 import { startUiServer, type UiServer } from "../ui/server.js";
 import { createWatcher } from "../watch.js";
 
+// Un AppImage no puede llevar el ayudante SUID del sandbox de Chromium, y Ubuntu reciente bloquea el alternativo.
+// La ventana solo carga la página local de Hojea, así que ahí se arranca sin ese sandbox del sistema.
+if (process.platform === "linux" && process.env.APPIMAGE) app.commandLine.appendSwitch("no-sandbox");
+
 // La ventana es la misma página que `hojea ui`, servida en 127.0.0.1 desde este proceso.
 const db = openDb();
 const watcher = createWatcher(db);

@@ -1,6 +1,6 @@
 # Plantilla: copiar a .github/workflows/release.yml para activarla.
-# Construye el instalador de Windows al subir una etiqueta (git tag v0.2.0 && git push --tags)
-# y lo adjunta a una release de GitHub.
+# Al subir una etiqueta (git tag v0.2.0 && git push --tags) construye el instalador de Windows y los
+# paquetes de Linux (.deb y AppImage) y los adjunta a una release de GitHub.
 name: Release
 
 on:
@@ -22,9 +22,40 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm test
-      - run: npm run dist
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows
+          path: release/*.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquetes-linux
+          path: |
+            release/*.deb
+            release/*.AppImage
+
+  publicar:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
       - name: Publicar la release
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*.exe --title "Hojea $GITHUB_REF_NAME" --generate-notes
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "Hojea $GITHUB_REF_NAME" --generate-notes

@@ -1,8 +1,28 @@
 # Hojea
 
-Buscador de documentos por contenido para Windows. Escribes una palabra, por ejemplo un nombre, y te dice en qué archivos aparece **por dentro**: Word, Excel, PowerPoint, PDF y más. Todo ocurre en tu ordenador, sin subir nada a ninguna parte.
+Buscador de documentos por contenido para **Windows y Ubuntu (Linux)**. Escribes una palabra, por ejemplo un nombre, y te dice en qué archivos aparece **por dentro**: Word, Excel, PowerPoint, PDF y más. Todo ocurre en tu ordenador, sin subir nada a ninguna parte.
 
 > *Hojea*: de hojear, echar un vistazo rápido al interior de algo.
+
+![Hojea buscando «garantia» en modo oscuro: resultados con fragmentos a la izquierda y vista previa del documento a la derecha](docs/busqueda-oscuro.png)
+
+## Cómo se ve
+
+Una ventana de tres paneles, como un explorador de archivos: **carpetas** a la izquierda, **contenido** en el centro con el buscador arriba, y la **vista previa** del documento a la derecha. Sigue el tema claro u oscuro del sistema.
+
+![Explorando una carpeta indexada en modo claro, con el documento seleccionado en la vista previa](docs/explorador-claro.png)
+
+Cada archivo tiene un menú de tres puntos (también con clic derecho) con **Abrir**, **Mostrar en carpeta**, **Copiar ruta** y **Vista previa**.
+
+![Menú de tres puntos de un archivo](docs/menu-claro.png)
+
+Los **filtros** (tipo de archivo, fecha de modificación y tamaño) están en un desplegable; los activos aparecen como etiquetas que se quitan con la ×.
+
+![Desplegable de filtros con los filtros Word y Último año activos](docs/filtros-oscuro.png)
+
+El engranaje abre el cuadro de **indexado**: propone las carpetas habituales del equipo, permite indicar otra y activar el OCR.
+
+![Cuadro para indexar carpetas, en modo oscuro](docs/indexar-oscuro.png)
 
 ## Para qué sirve
 
@@ -30,7 +50,7 @@ informe.docx
 - **Indexado incremental**: la segunda vez solo lee lo que ha cambiado y quita del índice lo que has borrado.
 - **Vigilante de carpetas** (`hojea watch`, y automático en `hojea ui`): al guardar, crear, renombrar o borrar un archivo, el índice se actualiza solo, sin volver a recorrer la carpeta.
 - Si un archivo está corrupto, lo anota y sigue con el resto.
-- **Interfaz en el navegador** (`hojea ui`): búsqueda en vivo, filtros por tipo y fragmentos resaltados, en claro u oscuro.
+- **Ventana tipo explorador** (`hojea ui` en el navegador, o la aplicación de escritorio): árbol de carpetas, lista ordenable, búsqueda en vivo con fragmentos resaltados y vista previa fija, en claro u oscuro.
 
 ## Cómo funciona
 
@@ -47,11 +67,11 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 - `src/desktop`: ventana de escritorio (Electron) que reutiliza esa misma página.
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
-El índice vive en `%APPDATA%\Hojea\index.db` en Windows y en `~/.local/share/hojea/index.db` en Linux. Se puede cambiar con `--db` o con la variable `HOJEA_DB`. Si ya tenías un índice de cuando la aplicación se llamaba Peek (`%APPDATA%\Peek` o `~/.local/share/peek`), se sigue usando.
+Funciona en Windows y en Linux. El índice vive en `%APPDATA%\Hojea\index.db` en Windows y en `~/.local/share/hojea/index.db` en Linux. Se puede cambiar con `--db` o con la variable `HOJEA_DB`. Si ya tenías un índice de cuando la aplicación se llamaba Peek (`%APPDATA%\Peek` o `~/.local/share/peek`), se sigue usando.
 
 ## Uso
 
-Requiere Node.js 22 o superior.
+Para usarlo desde el código fuente hace falta Node.js 22 o superior (consulta más abajo cómo instalarlo y cómo generar el instalador).
 
 ```bash
 npm install
@@ -69,11 +89,11 @@ Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `
 
 ### Vista previa
 
-En la interfaz, el botón **Vista previa** de cada resultado (o un clic en su nombre) abre el texto que Hojea ha indexado del archivo, con tus palabras marcadas. Puedes saltar entre coincidencias con **Anterior** y **Siguiente** (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia.
+Al seleccionar un archivo (con un clic, o con las flechas del teclado), el panel de la derecha muestra el texto que Hojea ha indexado de él, con tus palabras marcadas. Puedes saltar entre coincidencias con las flechas ▲ ▼ del panel (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia. El botón de la barra superior oculta o muestra el panel, y se recuerda al cerrar; el ancho del panel de carpetas y del de vista previa se ajusta arrastrando las barras de separación.
 
 ### Filtrar por fecha, carpeta y tamaño
 
-Además del tipo de archivo, los resultados se pueden acotar por cuándo se modificaron, por la carpeta (incluidas sus subcarpetas) y por el tamaño. En la interfaz son los tres desplegables bajo los tipos; en la línea de comandos:
+Además del tipo de archivo, los resultados se pueden acotar por cuándo se modificaron, por la carpeta (incluidas sus subcarpetas) y por el tamaño. En la interfaz están en el botón **Filtros** de la barra superior (los activos se ven como etiquetas, y la carpeta es la que tengas elegida en el árbol); en la línea de comandos:
 
 - `--since` y `--before`: `2025-03-31`, `2025-03` (todo el mes), `hoy` o relativas hacia atrás como `7d`, `2w`, `3m`, `1y`. `--before` incluye el día entero que indiques.
 - `--in <carpeta>`: solo archivos de esa carpeta y las de dentro.
@@ -83,7 +103,7 @@ Los filtros se combinan entre sí y con el tipo de archivo, y también valen cua
 
 ### Indexar el equipo con un clic
 
-En la interfaz, el botón **Indexar mi equipo** (y el cuadro «Indexar carpetas») detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
+En la interfaz, el botón **Indexar mi equipo** (que aparece cuando aún no hay nada indexado), el engranaje de la barra superior y el **+** del panel de carpetas abren el cuadro «Indexar carpetas», que detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
 
 ### Imágenes y PDF escaneados (OCR)
 
@@ -95,11 +115,14 @@ npm run hojea -- index "C:\Users\tu-usuario\Escaneos" --ocr
 
 Es lento (de uno a varios segundos por página), por eso es opcional. Si indexaste una carpeta sin OCR, las imágenes y los PDF escaneados se encuentran por el nombre y se leen la próxima vez que indexes con `--ocr`; lo ya leído no se repite. Se saltan las imágenes de menos de 8 KB (iconos) y de más de 30 MB, y se descartan las líneas sin letras ni números de verdad, para que una foto sin texto no llene el índice de basura.
 
-![Resultados de buscar «pepit0»: Hojea corrige la errata y resalta la coincidencia](docs/light-resultados.png)
-
 ### Interfaz
 
-`hojea ui` arranca un servidor local y abre la página en tu navegador. Desde ahí puedes buscar, filtrar por tipo (Word, Excel, PowerPoint, PDF, texto) e indexar una carpeta escribiendo su ruta. Cada resultado tiene **Abrir** (con el programa que uses para ese tipo de archivo), **Mostrar en carpeta** y **Copiar ruta**. Pulsa `/` para ir al cuadro de búsqueda y `Esc` para borrarlo.
+`hojea ui` arranca un servidor local y abre la página en tu navegador.
+
+- **Carpetas (izquierda):** «Todo el índice» y las carpetas indexadas, con el número de archivos de cada una. Se despliegan para ver las subcarpetas.
+- **Contenido (centro):** la ruta como migas de pan, las subcarpetas y los archivos de la carpeta elegida, y columnas (nombre, tipo, tamaño, modificado) que se ordenan con un clic. Doble clic en una carpeta entra en ella y en un archivo lo abre; `Retroceso` sube un nivel.
+- **Buscador (arriba):** busca en el contenido de la carpeta elegida (con un enlace para ampliar a todo el índice) y muestra los resultados con su fragmento. Pulsa `/` para ir a él y `Esc` para borrarlo.
+- **Vista previa (derecha)** y **menú de tres puntos** por archivo, como se ve arriba.
 
 Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
 
@@ -114,15 +137,45 @@ npm run desktop
 
 Si tienes `ignore-scripts=true` en tu configuración de npm, el binario de Electron no se descarga solo; ejecuta una vez `node node_modules/electron/install.js`.
 
-![Cuadro para indexar una carpeta, en modo oscuro](docs/dark-dialogo.png)
+## Instalar y generar los instaladores
 
-### Instalador para Windows
+Los instaladores se construyen **en el sistema donde se van a usar**: Windows para el `.exe`, Ubuntu para el `.deb` y el AppImage. Así los módulos nativos (SQLite) quedan compilados para ese sistema.
 
-```bash
-npm run dist
+### Windows
+
+Necesitas [Node.js](https://nodejs.org) 22 o superior y Git.
+
+```powershell
+git clone https://github.com/mlagunav22/hojea.git
+cd hojea
+npm install
+npm test
+npm run dist:win
 ```
 
-Genera `release/Hojea Setup <versión>.exe` (instalador NSIS, sin permisos de administrador, con elección de carpeta). `docs/release-workflow.yml` es una plantilla de GitHub Actions que construye el instalador en Windows y lo adjunta a una release cuando subes una etiqueta `v*`: cópiala a `.github/workflows/release.yml` para activarla. El instalador no está firmado, así que Windows SmartScreen avisará la primera vez.
+(`npm run dist` hace lo mismo.) Genera `release\Hojea Setup <versión>.exe`: un instalador NSIS sin permisos de administrador y con elección de carpeta. No está firmado, así que Windows SmartScreen avisará la primera vez: «Más información» → «Ejecutar de todas formas». Si `npm install` o `npm run dist` se quejan de módulos que no encuentran, vuelve a ejecutar `npm install`.
+
+### Ubuntu y otras distribuciones Linux
+
+```bash
+sudo apt install -y git build-essential python3
+git clone https://github.com/mlagunav22/hojea.git
+cd hojea
+npm install
+npm test
+npm run dist:linux
+```
+
+Necesitas Node.js 22 o superior (por ejemplo desde [nodejs.org](https://nodejs.org) o con `nvm`). Genera en `release/`:
+
+- `Hojea-<versión>-linux-amd64.deb`, para Ubuntu y Debian: `sudo apt install ./release/Hojea-<versión>-linux-amd64.deb`. Queda en el menú de aplicaciones, se abre también con el comando `hojea` y se desinstala con `sudo apt remove hojea`.
+- `Hojea-<versión>-linux-x86_64.AppImage`, que no instala nada: `chmod +x release/Hojea-*.AppImage` y se ejecuta con doble clic o desde la terminal. Si falla por FUSE: `sudo apt install libfuse2` (en Ubuntu 24.04, `libfuse2t64`). Este formato arranca sin el sandbox de Chromium del sistema, porque Ubuntu reciente lo bloquea para los AppImage; la ventana solo carga la página local de Hojea.
+
+En Linux el índice se guarda en `~/.local/share/hojea/index.db`, las carpetas que se proponen indexar salen de las carpetas de usuario del sistema (`Documentos`, `Escritorio`, `Descargas`) y «Abrir» y «Mostrar en carpeta» usan `xdg-open`.
+
+### Publicar una versión en GitHub
+
+`docs/release-workflow.yml` es una plantilla de GitHub Actions que, al subir una etiqueta `v*` (`git tag v0.2.0 && git push --tags`), construye el instalador de Windows y los paquetes de Linux y los adjunta a una release. Cópiala a `.github/workflows/release.yml` para activarla.
 
 ## Pruebas
 
@@ -148,9 +201,12 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Indexar el equipo entero con un clic
 - [x] OCR para PDF escaneados
 - [x] OCR en imágenes y capturas
-- [x] Instalador para Windows (`npm run dist`)
+- [x] Instalador para Windows (`npm run dist:win`)
+- [x] Paquetes para Ubuntu y Linux (`npm run dist:linux`: `.deb` y AppImage)
 - [x] Filtros por fecha, carpeta y tamaño
 - [x] Vista previa del documento dentro de la ventana
+- [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
+- [ ] Ajustes completos tras el engranaje (OCR, carpetas vigiladas y excluidas, tema, reindexar y vaciar el índice)
 
 ## Límites conocidos
 

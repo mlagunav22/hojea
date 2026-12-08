@@ -1,7 +1,12 @@
 {
   "name": "hojea",
   "version": "0.1.0",
-  "description": "Buscador de documentos por contenido para Windows: encuentra palabras dentro de Word, Excel, PowerPoint y PDF.",
+  "description": "Buscador de documentos por contenido para Windows y Linux: encuentra palabras dentro de Word, Excel, PowerPoint y PDF.",
+  "homepage": "https://github.com/mlagunav22/hojea",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mlagunav22/hojea.git"
+  },
   "private": true,
   "type": "module",
   "bin": {
@@ -13,7 +18,9 @@
     "test": "vitest run",
     "hojea": "tsx src/cli.ts",
     "desktop": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb",
+    "dist:win": "npm run build && electron-builder --win nsis"
   },
   "engines": {
     "node": ">=22"
@@ -76,6 +83,27 @@
       "language": "3082",
       "shortcutName": "Hojea"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Office",
+      "synopsis": "Busca palabras dentro de tus documentos",
+      "maintainer": "Marina <mlagunav22@users.noreply.github.com>",
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
+    }
   }
 }
