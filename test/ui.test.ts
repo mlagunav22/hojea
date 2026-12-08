@@ -50,6 +50,20 @@ describe("interfaz: archivos estáticos", () => {
     }
   });
 
+  it("sirve el script del tema y la página lo carga antes de pintar", async () => {
+    const script = await fetch(new URL("/theme.js", server.url));
+    expect(script.status).toBe(200);
+    expect(script.headers.get("content-type")).toContain("text/javascript");
+    expect(await (await fetch(server.url)).text()).toContain('<script src="theme.js"></script>');
+  });
+
+  it("la página tiene el panel de ajustes", async () => {
+    const html = await (await fetch(server.url)).text();
+    for (const id of ["settings-dialog", "s-theme", "s-density", "s-limit", "s-typos", "s-ocr", "s-roots", "s-clear", "s-about"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+  });
+
   it("solo sirve los archivos de la lista permitida", async () => {
     expect((await fetch(new URL("/app.js", server.url))).status).toBe(200);
     expect((await fetch(new URL("/package.json", server.url))).status).toBe(404);
@@ -235,5 +249,80 @@ describe("comandos del sistema para abrir", () => {
   it("deja intactos los caracteres especiales de la ruta", () => {
     const risky = "/x/a; rm -rf ~ & $(whoami).pdf";
     expect(launchFor(risky, "file", "linux").args).toEqual([risky]);
+  });
+});
+
+describe("ajustes: información y quitar carpetas", () => {
+  let dir: string;
+  let otherDb: Db;
+  let other: UiServer;
+  const forgotten: string[] = [];
+  const post = (path: string, body: unknown) =>
+    fetch(new URL(path, other.url), {
+      method: "POST",
+      headers: { ...{ "x-hojea-token": other.token }, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "hojea-ajustes-"));
+    copyFileSync(join(fixtures, "notas.txt"), join(dir, "notas.txt"));
+    otherDb = openDb(":memory:");
+    await indexFolder(otherDb, dir);
+    other = await startUiServer({ db: otherDb, onForgotten: (root) => forgotten.push(root) });
+  });
+
+  afterAll(async () => {
+    await other.close();
+    otherDb.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("informa de la versión y de la base de datos", async () => {
+    const response = await fetch(new URL("/api/about", other.url), { headers: { "x-hojea-token": other.token } });
+    const about = (await response.json()) as { version: string; platform: string; dbPath: string | null; dbBytes: number };
+    expect(response.status).toBe(200);
+    expect(about.version).toMatch(/^\d+\.\d+\.\d+/);
+    expect(about.platform).toBe(process.platform);
+    expect(about.dbPath).toBeNull(); // la base de pruebas está en memoria
+    expect(about.dbBytes).toBe(0);
+  });
+
+  it("exige el token para ver la información y para quitar carpetas", async () => {
+    expect((await fetch(new URL("/api/about", other.url))).status).toBe(401);
+    const response = await fetch(new URL("/api/forget", other.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("no quita carpetas que no son raíces del índice", async () => {
+    expect((await post("/api/forget", { folder: join(dir, "otra") })).status).toBe(404);
+    expect((await post("/api/forget", { folder: 3 })).status).toBe(404);
+    expect((otherDb.prepare("SELECT COUNT(*) AS n FROM files").get() as { n: number }).n).toBe(1);
+    expect(forgotten).toEqual([]);
+  });
+
+  it("quita una carpeta del índice y avisa para dejar de vigilarla", async () => {
+    const response = await post("/api/forget", { folder: dir });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ removed: 1, folders: 1 });
+    expect((otherDb.prepare("SELECT COUNT(*) AS n FROM files").get() as { n: number }).n).toBe(0);
+    expect(forgotten).toEqual([dir]);
+  });
+
+  it("vaciar con el índice ya vacío no falla", async () => {
+    const response = await post("/api/forget", { all: true });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ removed: 0, folders: 0 });
+  });
+
+  it("vacía todo el índice de una vez", async () => {
+    await indexFolder(otherDb, dir);
+    const response = await post("/api/forget", { all: true });
+    expect(await response.json()).toEqual({ removed: 1, folders: 1 });
+    expect((otherDb.prepare("SELECT COUNT(*) AS n FROM fts").get() as { n: number }).n).toBe(0);
   });
 });

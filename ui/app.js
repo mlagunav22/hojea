@@ -68,6 +68,20 @@ const els = {
   runDetected: $("run-detected"),
   ocr: $("ocr"),
   runIndex: $("run-index"),
+  settings: $("settings-dialog"),
+  sTheme: $("s-theme"),
+  sDensity: $("s-density"),
+  sPreview: $("s-preview"),
+  sLimit: $("s-limit"),
+  sTypos: $("s-typos"),
+  sOcr: $("s-ocr"),
+  sRoots: $("s-roots"),
+  sAdd: $("s-add"),
+  sReindex: $("s-reindex"),
+  sClear: $("s-clear"),
+  sStatus: $("s-status"),
+  sAbout: $("s-about"),
+  sClose: $("s-close"),
   closeIndex: $("close-index"),
   indexStatus: $("index-status"),
   roots: $("roots"),
@@ -658,7 +672,8 @@ async function runSearch() {
   controller = new AbortController();
   const mine = ++requestId;
   els.empty.hidden = true;
-  const params = new URLSearchParams({ q: query, limit: "100" });
+  const params = new URLSearchParams({ q: query, limit: String(searchLimit()) });
+  if (recall("typos") === "0") params.set("exact", "1");
   if (currentExtensions().length) params.set("ext", currentExtensions().join(","));
   const after = dateBound(els.fDate.value);
   if (after !== undefined) params.set("after", String(after));
@@ -949,7 +964,9 @@ function setupSplitter(splitter, variable, min, max, fromRight) {
 async function loadStats() {
   const info = await api("/api/stats");
   state.indexedFiles = info.files;
-  if (!els.dialog.open) els.ocr.checked = Boolean(info.ocr);
+  state.stats = info;
+  if (!els.dialog.open) els.ocr.checked = ocrDefault(info.ocr);
+  renderSettingsRoots();
   els.stats.textContent = info.files
     ? `${number.format(info.files)} archivos indexados${info.failed ? ` · ${info.failed} con error` : ""}${info.watching?.length ? " · al día" : ""}`
     : "";
@@ -1023,15 +1040,15 @@ function setBusy(busy) {
   els.runDetected.disabled = busy || !detectedFolders.length;
 }
 
-async function runIndexing(payload) {
-  setBusy(true);
-  setStatus("Indexando… puede tardar un poco si hay muchos archivos.");
+async function runIndexing(payload, ui = { say: setStatus, busy: setBusy }) {
+  ui.busy(true);
+  ui.say("Indexando… puede tardar un poco si hay muchos archivos.");
   const poll = setInterval(async () => {
     try {
       const info = await api("/api/stats");
       if (info.progress) {
         const where = info.progress.count > 1 ? ` (carpeta ${info.progress.index} de ${info.progress.count})` : "";
-        setStatus(`Indexando${where}: ${number.format(info.progress.scanned)} archivos revisados…`);
+        ui.say(`Indexando${where}: ${number.format(info.progress.scanned)} archivos revisados…`);
       }
     } catch {
       // Si falla una consulta de progreso, la siguiente lo recupera.
@@ -1043,17 +1060,17 @@ async function runIndexing(payload) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...payload, ocr: els.ocr.checked }),
     });
-    setStatus(
+    ui.say(
       `Listo: ${number.format(report.scanned)} archivos revisados, ${number.format(report.added)} nuevos, ${number.format(report.updated)} actualizados, ${report.failed} con error.`,
       "ok",
     );
     await refreshAll();
     await loadDetected();
   } catch (error) {
-    setStatus(error.message, "error");
+    ui.say(error.message, "error");
   } finally {
     clearInterval(poll);
-    setBusy(false);
+    ui.busy(false);
   }
 }
 
@@ -1073,6 +1090,175 @@ async function indexMyComputer() {
   await runIndexing({ folders: pending });
 }
 
+/* ---------- ajustes ---------- */
+
+const LIMITS = ["30", "50", "100"];
+
+function searchLimit() {
+  const stored = recall("limit");
+  return LIMITS.includes(stored) ? Number(stored) : 100;
+}
+
+function ocrDefault(serverDefault) {
+  const stored = recall("ocr");
+  return stored === null ? Boolean(serverDefault) : stored === "1";
+}
+
+function applyTheme(value) {
+  if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
+  else delete document.documentElement.dataset.theme;
+}
+
+function applyDensity(value) {
+  if (value === "compact") document.documentElement.dataset.density = "compact";
+  else delete document.documentElement.dataset.density;
+}
+
+function setSettingsStatus(text, kind = "") {
+  els.sStatus.textContent = text;
+  els.sStatus.className = `status ${kind}`.trim();
+}
+
+function setSettingsBusy(busy) {
+  for (const control of [els.sAdd, els.sReindex, els.sClear]) control.disabled = busy;
+  for (const control of els.sRoots.querySelectorAll("button")) control.disabled = busy;
+}
+
+/** Un botón peligroso pide una segunda pulsación en 4 segundos antes de actuar. */
+function armed(buttonEl, label, action) {
+  let timer = null;
+  const reset = () => {
+    clearTimeout(timer);
+    timer = null;
+    buttonEl.classList.remove("armed");
+    buttonEl.textContent = label;
+  };
+  buttonEl.addEventListener("click", () => {
+    if (timer) {
+      reset();
+      action();
+      return;
+    }
+    buttonEl.classList.add("armed");
+    buttonEl.textContent = "¿Seguro? Pulsa otra vez";
+    timer = setTimeout(reset, 4000);
+  });
+  buttonEl.addEventListener("blur", reset);
+}
+
+function renderSettingsRoots() {
+  const roots = state.stats?.roots ?? [];
+  const watching = state.stats?.watching ?? [];
+  els.sRoots.replaceChildren(
+    ...(roots.length
+      ? roots.map((root) => {
+          const row = el("li");
+          const quit = el("button", "btn small danger", "Quitar");
+          quit.type = "button";
+          armed(quit, "Quitar", () => forgetRoots({ folder: root.root }, `Quitada ${root.root} del índice.`));
+          const acts = el("span", "acts");
+          acts.append(button("Reindexar", () => runIndexing({ folder: root.root }, settingsUi), "btn small"), quit);
+          row.append(
+            el("span", "path", root.root),
+            el("span", "meta", `${number.format(root.files)} archivos${watching.includes(root.root) ? " · vigilada" : ""}`),
+            acts,
+          );
+          return row;
+        })
+      : [el("li", "empty-li", "Todavía no hay carpetas indexadas. Pulsa «Añadir carpetas».")]),
+  );
+}
+
+const settingsUi = { say: setSettingsStatus, busy: setSettingsBusy };
+
+async function forgetRoots(payload, message) {
+  setSettingsBusy(true);
+  try {
+    const result = await api("/api/forget", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    setSettingsStatus(payload.all ? `Índice vaciado: ${number.format(result.removed)} archivos olvidados.` : message, "ok");
+    state.expanded.clear();
+    await refreshAll();
+    await loadAbout();
+  } catch (error) {
+    setSettingsStatus(error.message, "error");
+  } finally {
+    setSettingsBusy(false);
+  }
+}
+
+async function loadAbout() {
+  try {
+    const about = await api("/api/about");
+    const platform = { win32: "Windows", linux: "Linux", darwin: "macOS" }[about.platform] ?? about.platform;
+    const rows = [
+      ["Versión", about.version],
+      ["Sistema", platform],
+      ["Archivos indexados", number.format(state.indexedFiles)],
+      ["Índice", about.dbPath ? `${about.dbPath} (${formatSize(about.dbBytes)})` : "En memoria"],
+    ];
+    els.sAbout.replaceChildren(...rows.flatMap(([label, value]) => [el("dt", "", label), el("dd", "", value)]));
+  } catch {
+    els.sAbout.replaceChildren(el("dt", "", "Versión"), el("dd", "", "No disponible"));
+  }
+}
+
+function openSettings() {
+  els.sTheme.value = ["light", "dark"].includes(recall("theme")) ? recall("theme") : "system";
+  els.sDensity.value = recall("density") === "compact" ? "compact" : "comfortable";
+  els.sPreview.checked = state.previewOn;
+  els.sLimit.value = String(searchLimit());
+  els.sTypos.checked = recall("typos") !== "0";
+  els.sOcr.checked = ocrDefault(state.stats?.ocr);
+  setSettingsStatus("");
+  renderSettingsRoots();
+  loadStats().then(loadAbout).catch(() => {});
+  if (!els.settings.open) els.settings.showModal();
+}
+
+els.sTheme.addEventListener("change", () => {
+  remember("theme", els.sTheme.value);
+  applyTheme(els.sTheme.value);
+});
+els.sDensity.addEventListener("change", () => {
+  remember("density", els.sDensity.value);
+  applyDensity(els.sDensity.value);
+});
+els.sPreview.addEventListener("change", () => setPreviewOn(els.sPreview.checked));
+els.sLimit.addEventListener("change", () => {
+  remember("limit", els.sLimit.value);
+  if (isSearching()) runSearch();
+});
+els.sTypos.addEventListener("change", () => {
+  remember("typos", els.sTypos.checked ? "1" : "0");
+  if (isSearching()) runSearch();
+});
+els.sOcr.addEventListener("change", () => {
+  remember("ocr", els.sOcr.checked ? "1" : "0");
+  els.ocr.checked = els.sOcr.checked;
+});
+els.ocr.addEventListener("change", () => {
+  remember("ocr", els.ocr.checked ? "1" : "0");
+  els.sOcr.checked = els.ocr.checked;
+});
+els.sAdd.addEventListener("click", () => {
+  els.settings.close();
+  openIndexDialog();
+});
+els.sReindex.addEventListener("click", () => {
+  const folders = (state.stats?.roots ?? []).map((root) => root.root);
+  if (!folders.length) {
+    setSettingsStatus("No hay carpetas indexadas.", "error");
+    return;
+  }
+  runIndexing({ folders }, settingsUi);
+});
+armed(els.sClear, "Vaciar el índice", () => forgetRoots({ all: true }));
+els.sClose.addEventListener("click", () => els.settings.close());
+
 /* ---------- eventos ---------- */
 
 els.form.addEventListener("submit", (event) => {
@@ -1091,7 +1277,7 @@ els.fClear.addEventListener("click", () => {
   filtersChanged();
 });
 els.togglePreview.addEventListener("click", () => setPreviewOn(!state.previewOn));
-els.openSettings.addEventListener("click", openIndexDialog);
+els.openSettings.addEventListener("click", openSettings);
 els.addFolders.addEventListener("click", openIndexDialog);
 els.closeIndex.addEventListener("click", () => els.dialog.close());
 
@@ -1135,7 +1321,7 @@ document.addEventListener("keydown", (event) => {
       state.scopeAll = false;
       refreshView();
     }
-  } else if (event.key === "/" && !typing && !els.dialog.open) {
+  } else if (event.key === "/" && !typing && !els.dialog.open && !els.settings.open) {
     event.preventDefault();
     els.q.focus();
     els.q.select();

@@ -181,6 +181,7 @@ async function main(): Promise<number> {
         ocr: values.ocr,
         watching: () => watcher?.roots() ?? [],
         onIndexed: (root) => void watcher?.add(root),
+        onForgotten: (root) => watcher?.remove(root),
       });
       console.log(`Hojea está en ${bold(server.url)}\n${dim("Pulsa Ctrl+C para cerrarlo.")}`);
       if (!values["no-open"]) openInBrowser(server.url);

@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -7,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
 import type { Db } from "../index/db.js";
 import { detectFolders, type DetectedFolder } from "../index/folders.js";
-import { indexFolder, type IndexReport } from "../index/indexer.js";
+import { forgetFolder, indexFolder, type IndexReport } from "../index/indexer.js";
 import { BROWSE_SORTS, browseFolder, listRoots, type BrowseSort } from "../index/browse.js";
 import { previewDocument } from "../index/preview.js";
 import { search, smartSearch, stats } from "../index/search.js";
@@ -29,6 +30,8 @@ export interface UiServerOptions {
   onIndexed?: (root: string) => void;
   /** Carpetas habituales que se proponen indexar. Se puede sustituir en las pruebas. */
   detect?: () => DetectedFolder[];
+  /** Se llama tras quitar una carpeta del índice desde la página (para dejar de vigilarla). */
+  onForgotten?: (root: string) => void;
 }
 
 export interface UiServer {
@@ -52,12 +55,23 @@ interface Progress {
 
 const STATIC_FILES: Record<string, { file: string; type: string }> = {
   "/": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/theme.js": { file: "theme.js", type: "text/javascript; charset=utf-8" },
   "/app.css": { file: "app.css", type: "text/css; charset=utf-8" },
   "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
 };
 
 export function defaultAssetsDir(): string {
   return fileURLToPath(new URL("../../ui/", import.meta.url));
+}
+
+/** Versión de Hojea, leída de su package.json (sube dos niveles desde src/ui o dist/ui). */
+function appVersion(): string {
+  try {
+    const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8")) as { version?: unknown };
+    return typeof manifest.version === "string" ? manifest.version : "desconocida";
+  } catch {
+    return "desconocida";
+  }
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -279,6 +293,51 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         indexing = false;
         progress = null;
       }
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/about") {
+      const dbPath = db.name;
+      const onDisk = dbPath !== ":memory:" && dbPath !== "";
+      const size = onDisk ? ((await stat(dbPath).catch(() => null))?.size ?? 0) : 0;
+      sendJson(res, 200, {
+        version: appVersion(),
+        platform: process.platform,
+        dbPath: onDisk ? dbPath : null,
+        dbBytes: size,
+        node: process.versions.node,
+      });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/forget") {
+      const body = await readJson(req, res);
+      if (!body) return;
+      if (indexing) {
+        sendJson(res, 409, { error: "Espera a que termine de indexar" });
+        return;
+      }
+      const roots = (db.prepare("SELECT DISTINCT root FROM files").all() as { root: string }[]).map((row) => row.root);
+      // Solo se quitan carpetas que ya son raíces del índice (o todas, con all: true).
+      const targets = body.all === true ? roots : typeof body.folder === "string" && roots.includes(body.folder) ? [body.folder] : [];
+      if (!targets.length) {
+        sendJson(res, body.all === true ? 200 : 404, body.all === true ? { removed: 0, folders: 0 } : { error: "Esa carpeta no está indexada" });
+        return;
+      }
+      let removed = 0;
+      for (const target of targets) {
+        removed += forgetFolder(db, target);
+        options.onForgotten?.(target);
+      }
+      if (body.all === true) {
+        // Al vaciar todo se recupera también el espacio del archivo del índice.
+        try {
+          db.exec("VACUUM");
+        } catch {
+          // Si no se puede compactar, el índice ya está vacío igualmente.
+        }
+      }
+      sendJson(res, 200, { removed, folders: targets.length });
       return;
     }
 

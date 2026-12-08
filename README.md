@@ -20,9 +20,13 @@ Los **filtros** (tipo de archivo, fecha de modificación y tamaño) están en un
 
 ![Desplegable de filtros con los filtros Word y Último año activos](docs/filtros-oscuro.png)
 
-El engranaje abre el cuadro de **indexado**: propone las carpetas habituales del equipo, permite indicar otra y activar el OCR.
+El **+** del panel de carpetas abre el cuadro de **indexado**: propone las carpetas habituales del equipo, permite indicar otra y activar el OCR.
 
 ![Cuadro para indexar carpetas, en modo oscuro](docs/indexar-oscuro.png)
+
+El **engranaje** abre los **ajustes**: tema, densidad de la lista, OCR, las carpetas indexadas (reindexar o quitar cada una) y los datos de la aplicación.
+
+![Panel de ajustes en modo oscuro](docs/ajustes-oscuro.png)
 
 ## Para qué sirve
 
@@ -103,7 +107,7 @@ Los filtros se combinan entre sí y con el tipo de archivo, y también valen cua
 
 ### Indexar el equipo con un clic
 
-En la interfaz, el botón **Indexar mi equipo** (que aparece cuando aún no hay nada indexado), el engranaje de la barra superior y el **+** del panel de carpetas abren el cuadro «Indexar carpetas», que detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
+En la interfaz, el botón **Indexar mi equipo** (que aparece cuando aún no hay nada indexado), el **+** del panel de carpetas y el botón «Añadir carpetas» de los ajustes abren el cuadro «Indexar carpetas», que detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
 
 ### Imágenes y PDF escaneados (OCR)
 
@@ -123,6 +127,11 @@ Es lento (de uno a varios segundos por página), por eso es opcional. Si indexas
 - **Contenido (centro):** la ruta como migas de pan, las subcarpetas y los archivos de la carpeta elegida, y columnas (nombre, tipo, tamaño, modificado) que se ordenan con un clic. Doble clic en una carpeta entra en ella y en un archivo lo abre; `Retroceso` sube un nivel.
 - **Buscador (arriba):** busca en el contenido de la carpeta elegida (con un enlace para ampliar a todo el índice) y muestra los resultados con su fragmento. Pulsa `/` para ir a él y `Esc` para borrarlo.
 - **Vista previa (derecha)** y **menú de tres puntos** por archivo, como se ve arriba.
+- **Ajustes (engranaje):** se guardan en tu equipo y se aplican al momento.
+  - *Apariencia:* tema (como el sistema, claro u oscuro), lista cómoda o compacta y mostrar u ocultar la vista previa.
+  - *Búsqueda:* resultados por búsqueda (30, 50 o 100) y corrección de erratas, que se puede apagar.
+  - *Indexado:* OCR por defecto; cada carpeta indexada con sus archivos y si está vigilada, con **Reindexar** y **Quitar**; **Reindexar todo** y **Vaciar el índice** (ambos botones piden una segunda pulsación para confirmar). Quitar una carpeta no borra ningún archivo de tu equipo, solo la olvida el índice.
+  - *Acerca de:* versión, sistema, dónde está el índice y cuánto ocupa, y los atajos de teclado.
 
 Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
 
@@ -206,7 +215,8 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Filtros por fecha, carpeta y tamaño
 - [x] Vista previa del documento dentro de la ventana
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
-- [ ] Ajustes completos tras el engranaje (OCR, carpetas vigiladas y excluidas, tema, reindexar y vaciar el índice)
+- [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
+- [ ] Carpetas excluidas del índice (ignorar rutas concretas al indexar y vigilar)
 
 ## Límites conocidos
 
