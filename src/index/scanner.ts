@@ -1,6 +1,7 @@
 import { opendir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { isSupported } from "../extractors/index.js";
+import { getSetting, type Db } from "./db.js";
 
 export interface FoundFile {
   path: string;
@@ -27,6 +28,22 @@ export const DEFAULT_IGNORED_DIRS = new Set([
   "programdata",
   "site-packages",
 ]);
+
+/** Carpetas de dependencias y caché de programación: se ignoran salvo que se pida lo contrario en los ajustes. */
+export const DEV_DIRS: readonly string[] = ["node_modules", "__pycache__", "site-packages"];
+
+export const INCLUDE_DEV_DIRS_KEY = "includeDevDirs";
+
+export function includeDevDirs(db: Db): boolean {
+  return getSetting(db, INCLUDE_DEV_DIRS_KEY) === "1";
+}
+
+/** Carpetas que se saltan ahora mismo. Las del sistema (AppData, Program Files…) se saltan siempre. */
+export function ignoredDirsFor(db: Db): Set<string> {
+  const ignored = new Set(DEFAULT_IGNORED_DIRS);
+  if (includeDevDirs(db)) for (const name of DEV_DIRS) ignored.delete(name);
+  return ignored;
+}
 
 export function isIgnoredDir(name: string, ignored: ReadonlySet<string> = DEFAULT_IGNORED_DIRS): boolean {
   return ignored.has(name.toLowerCase());

@@ -6,8 +6,9 @@ import type { AddressInfo } from "node:net";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_EXTENSIONS } from "../extractors/index.js";
-import type { Db } from "../index/db.js";
+import { setSetting, type Db } from "../index/db.js";
 import { detectFolders, type DetectedFolder } from "../index/folders.js";
+import { INCLUDE_DEV_DIRS_KEY, includeDevDirs } from "../index/scanner.js";
 import { forgetFolder, indexFolder, type IndexReport } from "../index/indexer.js";
 import { BROWSE_SORTS, browseFolder, listRoots, type BrowseSort } from "../index/browse.js";
 import { previewDocument } from "../index/preview.js";
@@ -307,6 +308,23 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         dbBytes: size,
         node: process.versions.node,
       });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/settings") {
+      sendJson(res, 200, { includeDevDirs: includeDevDirs(db) });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/settings") {
+      const body = await readJson(req, res);
+      if (!body) return;
+      if (typeof body.includeDevDirs !== "boolean") {
+        sendJson(res, 400, { error: "Petición no válida" });
+        return;
+      }
+      setSetting(db, INCLUDE_DEV_DIRS_KEY, body.includeDevDirs ? "1" : "0");
+      sendJson(res, 200, { includeDevDirs: body.includeDevDirs });
       return;
     }
 

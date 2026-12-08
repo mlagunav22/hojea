@@ -107,7 +107,7 @@ Los filtros se combinan entre sí y con el tipo de archivo, y también valen cua
 
 ### Indexar el equipo con un clic
 
-En la interfaz, el botón **Indexar mi equipo** (que aparece cuando aún no hay nada indexado), el **+** del panel de carpetas y el botón «Añadir carpetas» de los ajustes abren el cuadro «Indexar carpetas», que detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData`, `node_modules` y otras carpetas de sistema o de programación.
+En la interfaz, el botón **Indexar mi equipo** (que aparece cuando aún no hay nada indexado), el **+** del panel de carpetas y el botón «Añadir carpetas» de los ajustes abren el cuadro «Indexar carpetas», que detecta las carpetas donde se suelen guardar documentos (Documentos, Escritorio, Descargas y OneDrive, o las equivalentes en Linux), te deja marcar cuáles quieres y las indexa una detrás de otra mostrando cuántos archivos lleva. Si una carpeta está dentro de otra (OneDrive suele contener a Documentos), solo se propone la de fuera. Hojea nunca indexa tu carpeta personal entera y se salta `AppData`, `Program Files`, `ProgramData` y otras carpetas de sistema. También se salta por defecto las carpetas de dependencias de programación (`node_modules`, `site-packages` y `__pycache__`); si quieres que entren, actívalo en los ajustes (más abajo).
 
 ### Imágenes y PDF escaneados (OCR)
 
@@ -130,7 +130,7 @@ Es lento (de uno a varios segundos por página), por eso es opcional. Si indexas
 - **Ajustes (engranaje):** se guardan en tu equipo y se aplican al momento.
   - *Apariencia:* tema (como el sistema, claro u oscuro), lista cómoda o compacta y mostrar u ocultar la vista previa.
   - *Búsqueda:* resultados por búsqueda (30, 50 o 100) y corrección de erratas, que se puede apagar.
-  - *Indexado:* OCR por defecto; cada carpeta indexada con sus archivos y si está vigilada, con **Reindexar** y **Quitar**; **Reindexar todo** y **Vaciar el índice** (ambos botones piden una segunda pulsación para confirmar). Quitar una carpeta no borra ningún archivo de tu equipo, solo la olvida el índice.
+  - *Indexado:* OCR por defecto; indexar también las carpetas de programación (`node_modules`, `site-packages`, `__pycache__`), que se ignoran por defecto; cada carpeta indexada con sus archivos y si está vigilada, con **Reindexar** y **Quitar**; **Reindexar todo** y **Vaciar el índice** (ambos botones piden una segunda pulsación para confirmar). Quitar una carpeta no borra ningún archivo de tu equipo, solo la olvida el índice.
   - *Acerca de:* versión, sistema, dónde está el índice y cuánto ocupa, y los atajos de teclado.
 
 Es solo para ti: el servidor escucha únicamente en `127.0.0.1`, exige un token distinto en cada arranque, comprueba la cabecera `Host` (contra DNS rebinding) y aplica una política CSP estricta. Solo abre archivos que están en el índice, nunca una ruta cualquiera.
@@ -216,7 +216,6 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Vista previa del documento dentro de la ventana
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
-- [ ] Carpetas excluidas del índice (ignorar rutas concretas al indexar y vigilar)
 
 ## Límites conocidos
 

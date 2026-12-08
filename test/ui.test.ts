@@ -59,7 +59,7 @@ describe("interfaz: archivos estáticos", () => {
 
   it("la página tiene el panel de ajustes", async () => {
     const html = await (await fetch(server.url)).text();
-    for (const id of ["settings-dialog", "s-theme", "s-density", "s-limit", "s-typos", "s-ocr", "s-roots", "s-clear", "s-about"]) {
+    for (const id of ["settings-dialog", "s-theme", "s-density", "s-limit", "s-typos", "s-ocr", "s-dev", "s-roots", "s-clear", "s-about"]) {
       expect(html).toContain(`id="${id}"`);
     }
   });
@@ -317,6 +317,17 @@ describe("ajustes: información y quitar carpetas", () => {
     const response = await post("/api/forget", { all: true });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ removed: 0, folders: 0 });
+  });
+
+  it("guarda el ajuste de carpetas de programación y lo devuelve", async () => {
+    const read = async () => (await (await fetch(new URL("/api/settings", other.url), { headers: { "x-hojea-token": other.token } })).json()) as { includeDevDirs: boolean };
+    expect(await read()).toEqual({ includeDevDirs: false });
+    expect((await post("/api/settings", { includeDevDirs: true })).status).toBe(200);
+    expect(await read()).toEqual({ includeDevDirs: true });
+    expect((await post("/api/settings", { includeDevDirs: "sí" })).status).toBe(400);
+    expect((await post("/api/settings", {})).status).toBe(400);
+    expect(await read()).toEqual({ includeDevDirs: true });
+    await post("/api/settings", { includeDevDirs: false });
   });
 
   it("vacía todo el índice de una vez", async () => {

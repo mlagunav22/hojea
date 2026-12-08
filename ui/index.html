@@ -171,6 +171,10 @@
       <span class="setting-text">Leer imágenes y PDF escaneados (OCR)<small>Español e inglés. Es más lento; se aplica la próxima vez que indexes.</small></span>
       <input id="s-ocr" type="checkbox">
     </label>
+    <label class="setting">
+      <span class="setting-text">Indexar también carpetas de programación<small>Incluye node_modules, site-packages y __pycache__, que pueden añadir muchísimos archivos. Se aplica al reindexar; las carpetas del sistema siguen ignoradas.</small></span>
+      <input id="s-dev" type="checkbox">
+    </label>
     <ul id="s-roots" class="s-roots"></ul>
     <div class="s-actions">
       <button id="s-add" class="btn small" type="button">Añadir carpetas…</button>

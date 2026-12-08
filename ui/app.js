@@ -75,6 +75,7 @@ const els = {
   sLimit: $("s-limit"),
   sTypos: $("s-typos"),
   sOcr: $("s-ocr"),
+  sDev: $("s-dev"),
   sRoots: $("s-roots"),
   sAdd: $("s-add"),
   sReindex: $("s-reindex"),
@@ -1214,6 +1215,9 @@ function openSettings() {
   els.sTypos.checked = recall("typos") !== "0";
   els.sOcr.checked = ocrDefault(state.stats?.ocr);
   setSettingsStatus("");
+  api("/api/settings")
+    .then((data) => (els.sDev.checked = Boolean(data.includeDevDirs)))
+    .catch(() => {});
   renderSettingsRoots();
   loadStats().then(loadAbout).catch(() => {});
   if (!els.settings.open) els.settings.showModal();
@@ -1243,6 +1247,20 @@ els.sOcr.addEventListener("change", () => {
 els.ocr.addEventListener("change", () => {
   remember("ocr", els.ocr.checked ? "1" : "0");
   els.sOcr.checked = els.ocr.checked;
+});
+els.sDev.addEventListener("change", async () => {
+  const wanted = els.sDev.checked;
+  try {
+    await api("/api/settings", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ includeDevDirs: wanted }),
+    });
+    setSettingsStatus("Guardado. Pulsa «Reindexar todo» para aplicarlo a lo que ya está indexado.", "ok");
+  } catch (error) {
+    els.sDev.checked = !wanted;
+    setSettingsStatus(error.message, "error");
+  }
 });
 els.sAdd.addEventListener("click", () => {
   els.settings.close();
