@@ -20,6 +20,16 @@ export function defaultDbPath(): string {
   return choose(join(base, "hojea", "index.db"), join(base, "peek", "index.db"));
 }
 
+/** Ajustes que comparten la interfaz, la línea de comandos y el vigilante: viven en el propio índice. */
+export function getSetting(db: Db, key: string): string | null {
+  const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
+export function setSetting(db: Db, key: string, value: string): void {
+  db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+}
+
 export function openDb(path: string = defaultDbPath()): Db {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
@@ -49,6 +59,10 @@ function migrate(db: Db): void {
       tokenize = 'unicode61 remove_diacritics 2'
     );
     CREATE VIRTUAL TABLE IF NOT EXISTS fts_vocab USING fts5vocab(fts, 'row');
+    CREATE TABLE IF NOT EXISTS settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
   const columns = db.prepare("PRAGMA table_info(files)").all() as { name: string }[];
   if (!columns.some((column) => column.name === "needs_ocr")) {

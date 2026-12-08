@@ -3,7 +3,7 @@ import { basename, extname, resolve, sep } from "node:path";
 import { DEFAULT_MAX_CHARS, extractDocument } from "../extractors/index.js";
 import type { Db } from "./db.js";
 import { searchableName } from "./names.js";
-import { DEFAULT_MAX_FILE_SIZE, isReadable, scan, skipName, type ScanOptions } from "./scanner.js";
+import { DEFAULT_MAX_FILE_SIZE, ignoredDirsFor, isReadable, scan, skipName, type ScanOptions } from "./scanner.js";
 
 export interface IndexReport {
   root: string;
@@ -77,7 +77,7 @@ export async function indexFolder(
     },
   );
 
-  for await (const file of scan(root, options)) {
+  for await (const file of scan(root, { ...options, ignoredDirs: options.ignoredDirs ?? ignoredDirsFor(db) })) {
     report.scanned++;
     seen.add(file.path);
     const existing = lookup.get(file.path) as
