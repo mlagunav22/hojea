@@ -216,7 +216,6 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Vista previa del documento dentro de la ventana
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
-- [ ] Carpetas excluidas del índice (ignorar rutas concretas al indexar y vigilar)
 
 ## Límites conocidos
 
