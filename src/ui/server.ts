@@ -12,7 +12,7 @@ import { INCLUDE_DEV_DIRS_KEY, includeDevDirs } from "../index/scanner.js";
 import { forgetFolder, indexFolder, type IndexReport } from "../index/indexer.js";
 import { BROWSE_SORTS, browseFolder, listRoots, type BrowseSort } from "../index/browse.js";
 import { previewDocument } from "../index/preview.js";
-import { search, smartSearch, stats } from "../index/search.js";
+import { queryNotice, search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
 export interface UiServerOptions {
@@ -189,11 +189,11 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         minSize: number("minSize"),
         maxSize: number("maxSize"),
       };
-      const { hits, corrections } =
+      const { hits, corrections, notice } =
         url.searchParams.get("exact") === "1"
-          ? { hits: search(db, q, searchOptions), corrections: [] }
+          ? { hits: search(db, q, searchOptions), corrections: [], notice: queryNotice(q) ?? undefined }
           : smartSearch(db, q, searchOptions);
-      sendJson(res, 200, { hits, corrections, tookMs: Math.round(performance.now() - started) });
+      sendJson(res, 200, { hits, corrections, notice, tookMs: Math.round(performance.now() - started) });
       return;
     }
 

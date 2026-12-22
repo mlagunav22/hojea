@@ -37,21 +37,53 @@ interface QueryTerm {
   phrase: boolean;
 }
 
-function parseQuery(input: string): QueryTerm[] {
-  const terms: QueryTerm[] = [];
-  const pattern = /"([^"]+)"|(\S+)/g;
+/** La consulta ya interpretada: grupos unidos con OR (cada grupo es un AND) y términos que se excluyen. */
+interface ParsedQuery {
+  groups: QueryTerm[][];
+  excluded: QueryTerm[];
+}
+
+const cleanWord = (text: string): string => text.replace(/["'*^:()\-+{}[\]]/g, " ").trim();
+
+/**
+ * Sintaxis: palabras sueltas (AND implícito), "frases", `a OR b`, `-palabra`,
+ * `NOT palabra` y `-"frase"`. El AND se aplica antes que el OR.
+ */
+function parseQuery(input: string): ParsedQuery {
+  const groups: QueryTerm[][] = [[]];
+  const excluded: QueryTerm[] = [];
+  let negateNext = false;
+  const add = (term: QueryTerm, negated: boolean): void => {
+    if (negated) excluded.push(term);
+    else groups[groups.length - 1].push(term);
+  };
+  const pattern = /(-)?"([^"]+)"|(\S+)/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(input)) !== null) {
-    if (match[1] !== undefined) {
-      const phrase = match[1].replace(/"/g, " ").trim();
-      if (phrase) terms.push({ text: phrase, phrase: true });
-    } else {
-      const word = match[2].replace(/["'*^:()\-+{}[\]]/g, " ").trim();
-      for (const part of word.split(/\s+/).filter(Boolean)) terms.push({ text: part, phrase: false });
+    if (match[2] !== undefined) {
+      const phrase = match[2].replace(/"/g, " ").trim();
+      if (phrase) add({ text: phrase, phrase: true }, negateNext || match[1] !== undefined);
+      negateNext = false;
+      continue;
     }
+    const token = match[3];
+    if (token === "OR") {
+      negateNext = false;
+      if (groups[groups.length - 1].length) groups.push([]);
+      continue;
+    }
+    if (token === "NOT") {
+      negateNext = true;
+      continue;
+    }
+    const negated = negateNext || (token.length > 1 && token.startsWith("-"));
+    negateNext = false;
+    for (const part of cleanWord(token).split(/\s+/).filter(Boolean)) add({ text: part, phrase: false }, negated);
   }
-  return terms;
+  return { groups: groups.filter((group) => group.length), excluded };
 }
+
+const positiveTerms = (query: ParsedQuery): QueryTerm[] => query.groups.flat();
 
 function termToMatch(term: QueryTerm, replacements?: Map<string, string[]>): string {
   if (term.phrase) return `"${term.text}"`;
@@ -60,9 +92,28 @@ function termToMatch(term: QueryTerm, replacements?: Map<string, string[]>): str
   return term.text.length >= 2 ? `"${term.text}"*` : `"${term.text}"`;
 }
 
+function toMatch(query: ParsedQuery, replacements?: Map<string, string[]>): string | null {
+  if (!query.groups.length) return null;
+  const groups = query.groups.map((group) => {
+    const joined = group.map((term) => termToMatch(term, replacements)).join(" AND ");
+    return group.length > 1 && query.groups.length > 1 ? `(${joined})` : joined;
+  });
+  const positive = groups.join(" OR ");
+  if (!query.excluded.length) return positive;
+  return `(${positive}) NOT (${query.excluded.map((term) => termToMatch(term)).join(" OR ")})`;
+}
+
 export function buildMatchQuery(input: string): string | null {
-  const terms = parseQuery(input);
-  return terms.length ? terms.map((term) => termToMatch(term)).join(" AND ") : null;
+  return toMatch(parseQuery(input));
+}
+
+/** Mensaje si la consulta solo tiene exclusiones (no hay nada que buscar), o null. */
+export function queryNotice(input: string): string | null {
+  const query = parseQuery(input);
+  if (!query.groups.length && query.excluded.length) {
+    return "Una búsqueda necesita al menos una palabra que sí deba aparecer; con solo exclusiones («-palabra» o NOT) no hay nada que buscar.";
+  }
+  return null;
 }
 
 export function search(db: Db, input: string, options: SearchOptions = {}): SearchHit[] {
@@ -80,6 +131,8 @@ export interface SmartSearchResult {
   hits: SearchHit[];
   /** Palabras que se han corregido porque no existían en ningún documento. */
   corrections: Correction[];
+  /** Aviso para el usuario cuando la consulta no se puede ejecutar tal cual (p. ej. solo exclusiones). */
+  notice?: string;
 }
 
 /**
@@ -87,12 +140,14 @@ export interface SmartSearchResult {
  * erratas con las palabras que de verdad existen en el índice.
  */
 export function smartSearch(db: Db, input: string, options: SearchOptions = {}): SmartSearchResult {
+  const notice = queryNotice(input);
+  if (notice) return { hits: [], corrections: [], notice };
   const hits = search(db, input, options);
   if (hits.length) return { hits, corrections: [] };
-  const terms = parseQuery(input);
+  const query = parseQuery(input);
   const replacements = new Map<string, string[]>();
   const corrections: Correction[] = [];
-  for (const term of terms) {
+  for (const term of positiveTerms(query)) {
     if (term.phrase) continue;
     const suggestions = suggestTerms(db, term.text);
     if (suggestions.length) {
@@ -101,21 +156,21 @@ export function smartSearch(db: Db, input: string, options: SearchOptions = {}):
     }
   }
   if (!corrections.length) return { hits: [], corrections: [] };
-  const match = terms.map((term) => termToMatch(term, replacements)).join(" AND ");
-  const corrected = runMatch(db, match, options);
+  const match = toMatch(query, replacements);
+  const corrected = match ? runMatch(db, match, options) : [];
   return corrected.length ? { hits: corrected, corrections } : { hits: [], corrections: [] };
 }
 
 /** La consulta con las erratas corregidas por palabras que existen en el índice, o null si no hay nada que corregir. */
 export function correctedMatchQuery(db: Db, input: string): string | null {
-  const terms = parseQuery(input);
+  const query = parseQuery(input);
   const replacements = new Map<string, string[]>();
-  for (const term of terms) {
+  for (const term of positiveTerms(query)) {
     if (term.phrase) continue;
     const suggestions = suggestTerms(db, term.text);
     if (suggestions.length) replacements.set(term.text, suggestions);
   }
-  return replacements.size ? terms.map((term) => termToMatch(term, replacements)).join(" AND ") : null;
+  return replacements.size ? toMatch(query, replacements) : null;
 }
 
 function runMatch(db: Db, match: string, options: SearchOptions): SearchHit[] {

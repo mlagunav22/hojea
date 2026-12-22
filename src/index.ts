@@ -5,6 +5,7 @@ export { indexFolder, indexFile, removePath, forgetFolder, type IndexReport, typ
 export {
   search,
   smartSearch,
+  queryNotice,
   stats,
   buildMatchQuery,
   MARK_START,

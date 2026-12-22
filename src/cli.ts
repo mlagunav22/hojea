@@ -6,7 +6,7 @@ import { defaultDbPath, openDb } from "./index/db.js";
 import { detectFolders } from "./index/folders.js";
 import { forgetFolder, indexFolder } from "./index/indexer.js";
 import { parseDate, parseSize } from "./index/filters.js";
-import { MARK_END, MARK_START, search, smartSearch, stats, type SearchOptions } from "./index/search.js";
+import { MARK_END, MARK_START, queryNotice, search, smartSearch, stats, type SearchOptions } from "./index/search.js";
 import { SUPPORTED_EXTENSIONS } from "./extractors/index.js";
 import { startUiServer } from "./ui/server.js";
 import { createWatcher } from "./watch.js";
@@ -135,6 +135,11 @@ async function main(): Promise<number> {
         };
       } catch (error) {
         console.error((error as Error).message);
+        return 1;
+      }
+      const notice = queryNotice(query);
+      if (notice) {
+        console.error(notice);
         return 1;
       }
       const { hits, corrections } = values.exact
