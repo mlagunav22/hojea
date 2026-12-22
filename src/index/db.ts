@@ -1,23 +1,42 @@
 import Database from "better-sqlite3";
-import { existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { searchableName } from "./names.js";
 
 export type Db = Database.Database;
 
-export function defaultDbPath(): string {
-  if (process.env.HOJEA_DB) return process.env.HOJEA_DB;
-  // Antes la aplicación se llamaba Peek: si ya hay un índice con ese nombre, se sigue usando.
-  const legacy = process.env.PEEK_DB;
-  if (legacy) return legacy;
-  const choose = (current: string, old: string): string => (existsSync(current) || !existsSync(old) ? current : old);
+/** Carpeta de datos de la aplicación: `Hojea` en Windows (APPDATA) y `hojea` en Linux (XDG_DATA_HOME). */
+function dataDir(name: { windows: string; linux: string }): string {
   if (process.platform === "win32") {
-    const base = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
-    return choose(join(base, "Hojea", "index.db"), join(base, "Peek", "index.db"));
+    return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), name.windows);
   }
-  const base = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share");
-  return choose(join(base, "hojea", "index.db"), join(base, "peek", "index.db"));
+  return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), name.linux);
+}
+
+/** Ruta estándar del índice, sin tener en cuenta `HOJEA_DB`. */
+function standardDbPath(): string {
+  return join(dataDir({ windows: "Hojea", linux: "hojea" }), "index.db");
+}
+
+export function defaultDbPath(): string {
+  return process.env.HOJEA_DB || standardDbPath();
+}
+
+/**
+ * Antes la aplicación se llamaba Peek y guardaba el índice en su propia carpeta.
+ * Si todavía no hay índice de Hojea, copia el de Peek a la ruta nueva (sin tocar el antiguo).
+ * Devuelve true si ha copiado algo.
+ */
+export function importLegacyIndex(target: string = standardDbPath()): boolean {
+  const legacy = join(dataDir({ windows: "Peek", linux: "peek" }), "index.db");
+  if (existsSync(target) || !existsSync(legacy)) return false;
+  mkdirSync(dirname(target), { recursive: true });
+  // La base de datos va con sus archivos de registro (-wal y -shm) si los hay, para no perder cambios recientes.
+  for (const suffix of ["", "-wal", "-shm"]) {
+    if (existsSync(legacy + suffix)) copyFileSync(legacy + suffix, target + suffix);
+  }
+  return true;
 }
 
 /** Ajustes que comparten la interfaz, la línea de comandos y el vigilante: viven en el propio índice. */
@@ -31,7 +50,10 @@ export function setSetting(db: Db, key: string, value: string): void {
 }
 
 export function openDb(path: string = defaultDbPath()): Db {
-  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  if (path !== ":memory:") {
+    if (path === standardDbPath()) importLegacyIndex(path);
+    mkdirSync(dirname(path), { recursive: true });
+  }
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");

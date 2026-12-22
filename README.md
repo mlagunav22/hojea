@@ -71,7 +71,7 @@ carpetas ──► scanner ──► extractores ──► SQLite FTS5 ◄──
 - `src/desktop`: ventana de escritorio (Electron) que reutiliza esa misma página.
 - `src/cli.ts`: línea de comandos para usarlo ya.
 
-Funciona en Windows y en Linux. El índice vive en `%APPDATA%\Hojea\index.db` en Windows y en `~/.local/share/hojea/index.db` en Linux. Se puede cambiar con `--db` o con la variable `HOJEA_DB`. Si ya tenías un índice de cuando la aplicación se llamaba Peek (`%APPDATA%\Peek` o `~/.local/share/peek`), se sigue usando.
+Funciona en Windows y en Linux. El índice vive en `%APPDATA%\Hojea\index.db` en Windows y en `~/.local/share/hojea/index.db` en Linux. Se puede cambiar con `--db` o con la variable `HOJEA_DB`. Si venías de cuando la aplicación se llamaba Peek (`%APPDATA%\Peek` o `~/.local/share/peek`), la primera vez que se abre Hojea copia ese índice a la ruta nueva; el original no se toca y se puede borrar a mano cuando quieras.
 
 ## Uso
 
