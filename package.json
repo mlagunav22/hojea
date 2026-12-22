@@ -1,6 +1,6 @@
 {
   "name": "hojea",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Buscador de documentos por contenido para Windows y Linux: encuentra palabras dentro de Word, Excel, PowerPoint y PDF.",
   "homepage": "https://github.com/mlagunav22/hojea",
   "repository": {

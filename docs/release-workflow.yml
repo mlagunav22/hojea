@@ -48,6 +48,8 @@ jobs:
 
   publicar:
     needs: [windows, linux]
+    # Si los paquetes de Linux fallan, la release sale igualmente con el instalador de Windows.
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
