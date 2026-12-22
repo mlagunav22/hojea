@@ -85,6 +85,17 @@ function migrate(db: Db): void {
       key   TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS saved_searches (
+      id         INTEGER PRIMARY KEY,
+      name       TEXT NOT NULL,
+      spec       TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS search_history (
+      id      INTEGER PRIMARY KEY,
+      spec    TEXT NOT NULL,
+      used_at INTEGER NOT NULL
+    );
   `);
   const columns = db.prepare("PRAGMA table_info(files)").all() as { name: string }[];
   if (!columns.some((column) => column.name === "needs_ocr")) {

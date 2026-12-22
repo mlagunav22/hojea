@@ -24,6 +24,20 @@
     <form id="search-form" class="search" role="search" autocomplete="off">
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
       <input id="q" type="search" placeholder="Busca dentro de tus documentos…  (pulsa / para escribir)" spellcheck="false" aria-label="Buscar en el contenido de tus documentos" autofocus>
+      <div id="history-pop" class="popover history-pop" role="listbox" aria-label="Búsquedas recientes" hidden></div>
+      <button id="save-btn" class="search-help search-save" type="button" title="Guardar esta búsqueda" aria-label="Guardar esta búsqueda" aria-haspopup="true" aria-expanded="false" aria-controls="save-pop" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"></path></svg>
+      </button>
+      <div id="save-pop" class="popover save-pop" role="dialog" aria-label="Guardar búsqueda" hidden>
+        <h3>Guardar búsqueda</h3>
+        <label for="save-name">Nombre</label>
+        <input id="save-name" type="text" maxlength="80" spellcheck="false" autocomplete="off">
+        <p id="save-detail" class="save-detail"></p>
+        <div class="save-actions">
+          <button id="save-cancel" class="btn small ghost" type="button">Cancelar</button>
+          <button id="save-ok" class="btn small primary" type="button">Guardar</button>
+        </div>
+      </div>
       <button id="help-btn" class="search-help" type="button" title="Ayuda de búsqueda" aria-label="Ayuda de búsqueda" aria-haspopup="true" aria-expanded="false" aria-controls="help-pop">?</button>
       <div id="help-pop" class="popover help-pop" hidden>
         <h3>Cómo buscar</h3>
@@ -87,6 +101,10 @@
         </button>
       </div>
       <ul id="tree" class="tree" role="tree" aria-label="Carpetas indexadas"></ul>
+      <section id="saved-section" class="saved" aria-label="Búsquedas guardadas" hidden>
+        <div class="side-head"><span>Búsquedas guardadas</span></div>
+        <ul id="saved-list" class="saved-list"></ul>
+      </section>
       <p id="stats" class="stats" aria-live="polite"></p>
     </aside>
 
@@ -178,6 +196,15 @@
       <span class="setting-text">Corregir erratas<small>Si no hay resultados, prueba con palabras parecidas que sí existan en tus documentos.</small></span>
       <input id="s-typos" type="checkbox">
     </label>
+
+    <label class="setting">
+      <span class="setting-text">Guardar el historial de búsquedas<small>Las últimas 20 aparecen al hacer clic en el buscador. Se guardan solo en tu equipo.</small></span>
+      <input id="s-history" type="checkbox">
+    </label>
+    <div class="setting">
+      <span class="setting-text">Historial de búsquedas<small id="s-history-n"></small></span>
+      <button id="s-history-clear" class="btn small" type="button">Borrar historial</button>
+    </div>
 
     <h3>Indexado</h3>
     <label class="setting">

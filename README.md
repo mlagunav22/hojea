@@ -109,6 +109,12 @@ Mientras indexa, el diálogo (y el de Ajustes al reindexar) enseña una barra co
 
 El «y» se aplica antes que el «o»: `a b OR c` significa «(a y b) o c». Una búsqueda necesita al menos una palabra que sí deba aparecer; con solo exclusiones, Hojea te lo indica en lugar de devolver todo. La corrección de erratas sigue funcionando con los operadores. En la interfaz, el botón `?` junto al buscador enseña estos ejemplos.
 
+### Búsquedas guardadas e historial
+
+Con la búsqueda escrita, el icono del marcador junto al buscador la guarda con un nombre. Se guardan la consulta y también los filtros que tenías (tipo, fecha, tamaño y carpeta), y aparecen en el panel izquierdo, bajo las carpetas: un clic las restaura tal cual, el lápiz cambia el nombre y la cruz la elimina. Puedes guardar hasta 100.
+
+Al hacer clic en el buscador vacío se despliegan tus últimas 20 búsquedas. Entran las que lanzas con `Intro`, las que abres desde una lista guardada o el historial, y las que dejan resultados en pantalla un momento; una búsqueda igual a la anterior no se repite. En los ajustes (Búsqueda) puedes desactivar el historial o borrarlo. Todo se guarda en el índice local, en tu equipo, y no sale de él.
+
 ### Vista previa
 
 Al seleccionar un archivo (con un clic, o con las flechas del teclado), el panel de la derecha muestra el texto que Hojea ha indexado de él, con tus palabras marcadas. Puedes saltar entre coincidencias con las flechas ▲ ▼ del panel (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia. El botón de la barra superior oculta o muestra el panel, y se recuerda al cerrar; el ancho del panel de carpetas y del de vista previa se ajusta arrastrando las barras de separación.
@@ -236,6 +242,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Operadores de búsqueda: `OR`, `NOT` y `-palabra`
 - [x] Libros `.epub` y documentos `.rtf`
 - [x] Barra de progreso y botón para cancelar al indexar
+- [x] Búsquedas guardadas e historial reciente
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
 
 ## Límites conocidos
