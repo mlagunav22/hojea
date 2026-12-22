@@ -104,17 +104,26 @@ async function main(): Promise<number> {
         console.error(values.auto ? "No he encontrado carpetas habituales en este equipo." : "Indica al menos una carpeta, o usa --auto.");
         return 1;
       }
+      // Ctrl+C no corta a medias: termina el archivo actual y deja el índice consistente.
+      const controller = new AbortController();
+      process.once("SIGINT", () => {
+        console.log(dim("\nCancelando: termino el archivo actual…"));
+        controller.abort();
+      });
       for (const folder of folders) {
+        if (controller.signal.aborted) break;
         const report = await indexFolder(db, folder, {
           ocr: values.ocr,
+          signal: controller.signal,
           onFile: values.verbose ? (path, status) => console.log(dim(`${status.padEnd(9)} ${path}`)) : undefined,
         });
         console.log(
           `${bold(report.root)}\n  ${report.scanned} archivos: ${report.added} nuevos, ${report.updated} actualizados, ` +
-            `${report.unchanged} sin cambios, ${report.removed} eliminados, ${report.failed} con error`,
+            `${report.unchanged} sin cambios, ${report.removed} eliminados, ${report.failed} con error` +
+            (report.cancelled ? " (cancelado: lo indexado hasta aquí se conserva)" : ""),
         );
       }
-      return 0;
+      return controller.signal.aborted ? 130 : 0;
     }
     case "search": {
       const query = rest.join(" ");

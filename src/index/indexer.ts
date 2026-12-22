@@ -13,6 +13,8 @@ export interface IndexReport {
   unchanged: number;
   removed: number;
   failed: number;
+  /** true si se canceló antes de terminar: lo indexado hasta ese momento se conserva y no se borra nada. */
+  cancelled?: boolean;
 }
 
 export interface IndexOptions extends Partial<ScanOptions> {
@@ -20,6 +22,10 @@ export interface IndexOptions extends Partial<ScanOptions> {
   /** Lee con OCR los PDF escaneados (más lento). */
   ocr?: boolean;
   onFile?: (path: string, status: "added" | "updated" | "unchanged" | "failed") => void;
+  /** Se llama al empezar con cada archivo, antes de leerlo (útil para enseñar cuál se está procesando). */
+  onStart?: (path: string) => void;
+  /** Para cancelar: se mira entre archivo y archivo, así que cada archivo queda guardado entero o no se toca. */
+  signal?: AbortSignal;
 }
 
 export async function indexFolder(
@@ -78,6 +84,11 @@ export async function indexFolder(
   );
 
   for await (const file of scan(root, { ...options, ignoredDirs: options.ignoredDirs ?? ignoredDirsFor(db) })) {
+    if (options.signal?.aborted) {
+      report.cancelled = true;
+      break;
+    }
+    options.onStart?.(file.path);
     report.scanned++;
     seen.add(file.path);
     const existing = lookup.get(file.path) as
@@ -117,6 +128,9 @@ export async function indexFolder(
       options.onFile?.(file.path, "added");
     }
   }
+
+  // Cancelado: no se recorrió toda la carpeta, así que no se puede saber qué archivos ya no existen.
+  if (report.cancelled) return report;
 
   const stored = db.prepare("SELECT id, path FROM files WHERE root = ?").all(root) as {
     id: number;
