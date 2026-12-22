@@ -119,3 +119,51 @@ blank.save(out / "paisaje.png")
 # - correo.msg: node test/fixtures/make-msg.mjs
 # - correo.eml y archivos.zip: a mano (un correo MIME con adjunto; un zip con un docx, un txt, una imagen,
 #   un zip anidado y una ruta con "../" para comprobar que no se sale de la carpeta temporal).
+
+# libro.epub y nota.rtf (solo biblioteca estándar): un libro con los capítulos fuera de orden en el zip
+# para comprobar que se lee el orden del spine, y un RTF con tildes, Unicode, tabla y destinos ocultos.
+import zipfile
+
+CONTAINER = (
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+)
+OPF = (
+    '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
+    '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>La casa del faro</dc:title>'
+    "<dc:creator>Ana Ruiz</dc:creator></metadata><manifest>"
+    '<item id="c1" href="Text/uno.xhtml" media-type="application/xhtml+xml"/>'
+    '<item id="c2" href="Text/dos.xhtml" media-type="application/xhtml+xml"/>'
+    '<item id="c3" href="Text/cap%20tres.xhtml" media-type="application/xhtml+xml"/>'
+    '<item id="css" href="style.css" media-type="text/css"/></manifest>'
+    '<spine><itemref idref="c1"/><itemref idref="c2"/><itemref idref="c3"/></spine></package>'
+)
+
+
+def chapter(title, body):
+    return (
+        '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head>'
+        f"<title>Cabecera oculta {title}</title></head><body><h1>{title}</h1>{body}</body></html>"
+    )
+
+
+with zipfile.ZipFile(out / "libro.epub", "w") as epub:
+    epub.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+    epub.writestr("META-INF/container.xml", CONTAINER, compress_type=zipfile.ZIP_DEFLATED)
+    epub.writestr("OEBPS/content.opf", OPF, compress_type=zipfile.ZIP_DEFLATED)
+    # Orden alfabético distinto al de lectura: dos, uno, cap tres.
+    epub.writestr("OEBPS/Text/dos.xhtml", chapter("Capítulo dos", "<p>El farero Saturnino encendi&#243; la luz.</p>"), compress_type=zipfile.ZIP_DEFLATED)
+    epub.writestr("OEBPS/Text/uno.xhtml", chapter("Capítulo uno", "<p>Llegaron a Ciudad Real en tren.</p><p>Todo empez&#243; aquel invierno.</p>"), compress_type=zipfile.ZIP_DEFLATED)
+    epub.writestr("OEBPS/Text/cap tres.xhtml", chapter("Capítulo tres", "<p>Y la tormenta lo cambi&#243; todo.</p>"), compress_type=zipfile.ZIP_DEFLATED)
+    epub.writestr("OEBPS/style.css", "p { color: red }", compress_type=zipfile.ZIP_DEFLATED)
+
+RTF = (
+    "{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Arial;}}{\\colortbl;\\red255\\green0\\blue0;}"
+    "{\\info{\\title Titulo secreto}}{\\*\\generator Escritor oculto;}\r\n"
+    "\\pard Informe de Adelaida Mar\\'edn: Pepito P\\'e9rez gan\\'f3 \\u8364? 500 en Ciudad Real.\\par\r\n"
+    "Una l\\'ednea con {\\b negrita} y una \\u241?andu\\par\r\n"
+    "\\trowd\\cellx3000\\cellx6000\\pard\\intbl Producto\\cell Cantidad\\cell\\row\r\n"
+    "\\trowd\\cellx3000\\cellx6000\\pard\\intbl Licencias\\cell 42\\cell\\row\r\n"
+    "\\pard Texto final del documento.\\par}"
+)
+(out / "nota.rtf").write_bytes(RTF.encode("latin-1"))
