@@ -120,6 +120,10 @@ describe("interfaz: filtros en /api/search", () => {
     root = mkdtempSync(join(tmpdir(), "hojea-api-filtros-"));
     copyFileSync(join(fixtures, "datos.xlsx"), join(root, "datos.xlsx"));
     copyFileSync(join(fixtures, "notas.txt"), join(root, "notas.txt"));
+    // En Windows, copiar un archivo conserva su fecha de modificación (la del checkout): se fija a «ahora»
+    // para que el filtro «modificados en el último minuto» no dependa de lo que tarde el ejecutor en llegar al test.
+    const now = new Date();
+    for (const name of ["datos.xlsx", "notas.txt"]) utimesSync(join(root, name), now, now);
     db = openDb(":memory:");
     await indexFolder(db, root);
     server = await startUiServer({ db });
