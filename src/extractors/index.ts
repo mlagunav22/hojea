@@ -1,9 +1,11 @@
 import { extname } from "node:path";
 import { extractZip } from "./archive.js";
+import { extractEpub } from "./epub.js";
 import { IMAGE_EXTENSIONS, extractImage } from "./image.js";
 import { extractDoc, extractPpt, extractXls } from "./legacy.js";
 import { extractEml, extractMsg } from "./mail.js";
 import { extractDocx, extractOpenDocument, extractPptx, extractXlsx } from "./office.js";
+import { extractRtf } from "./rtf.js";
 import { extractPdf, extractPdfDetailed } from "./pdf.js";
 import { extractHtml, extractPlainText } from "./text.js";
 
@@ -23,6 +25,8 @@ const EXTRACTORS: Record<string, Extractor> = {
   ".msg": extractMsg,
   ".zip": (path) => extractZip(path, (name) => isSupported(name) && extname(name).toLowerCase() !== ".zip", extractZipEntry),
   ".pdf": extractPdf,
+  ".epub": extractEpub,
+  ".rtf": extractRtf,
   ".txt": extractPlainText,
   ".md": extractPlainText,
   ".csv": extractPlainText,

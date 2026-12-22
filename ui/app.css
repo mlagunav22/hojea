@@ -296,6 +296,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .badge.excel { background: #16a34a; }
 .badge.powerpoint { background: #ea580c; }
 .badge.pdf { background: #dc2626; }
+.badge.book { background: #be185d; }
 .badge.mail { background: #7c3aed; }
 .badge.archive { background: #b45309; }
 .badge.image { background: #0d9488; }

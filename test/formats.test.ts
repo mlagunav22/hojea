@@ -14,6 +14,8 @@ const FILES = [
   "correo.eml",
   "correo.msg",
   "archivos.zip",
+  "libro.epub",
+  "nota.rtf",
 ];
 
 let folder: string;
@@ -52,5 +54,10 @@ describe("formatos nuevos en el índice", () => {
     expect(names("argamasilla")).toContain("correo.eml");
     expect(names("zanahoria")).toEqual(["archivos.zip"]);
     expect(names("manzana")).toEqual([]);
+  });
+
+  it("encuentra por el contenido de un libro .epub y de un .rtf", () => {
+    expect(names("saturnino")).toEqual(["libro.epub"]);
+    expect(names("adelaida")).toEqual(["nota.rtf"]);
   });
 });

@@ -44,7 +44,7 @@ informe.docx
 
 ## Qué hace hoy
 
-- Lee **Word, Excel y PowerPoint** (`.docx/.xlsx/.pptx` y también los antiguos `.doc/.xls/.ppt`), **OpenDocument** (`.odt/.ods/.odp`), **PDF**, **correos** (`.eml` y `.msg` de Outlook), el contenido de los **`.zip`** y texto (`.txt`, `.md`, `.csv`, `.html`, `.json`, `.log`).
+- Lee **Word, Excel y PowerPoint** (`.docx/.xlsx/.pptx` y también los antiguos `.doc/.xls/.ppt`), **OpenDocument** (`.odt/.ods/.odp`), **PDF**, **libros electrónicos** (`.epub`, con los capítulos en su orden), **RTF**, **correos** (`.eml` y `.msg` de Outlook), el contenido de los **`.zip`** y texto (`.txt`, `.md`, `.csv`, `.html`, `.json`, `.log`).
 - En Word incluye tablas, cabeceras, pies y notas; en Excel, todas las hojas con textos y números; en PowerPoint, diapositivas y notas del orador.
 - Busca también por el **nombre del archivo y de sus carpetas**, de cualquier formato (también imágenes, vídeos o programas, de los que solo guarda el nombre).
 - Busca **sin importar tildes ni mayúsculas**: `perez` encuentra "Pérez".
@@ -230,6 +230,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Vista previa del documento dentro de la ventana
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
 - [x] Operadores de búsqueda: `OR`, `NOT` y `-palabra`
+- [x] Libros `.epub` y documentos `.rtf`
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
 
 ## Límites conocidos

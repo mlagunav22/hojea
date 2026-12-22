@@ -124,4 +124,49 @@ describe("xml", () => {
     const xml = "<w:p><w:r><w:t>Hola </w:t></w:r><w:r><w:t xml:space=\"preserve\">mundo</w:t></w:r></w:p><w:p><w:t>Fin</w:t></w:p>";
     expect(collectRuns(xml, "w:t", "w:p")).toBe("Hola mundo\nFin\n");
   });
+
+  it("lee un .epub: título, autor y capítulos en el orden de lectura", async () => {
+    const text = (await extractText(fixture("libro.epub")))!;
+    expect(text).toContain("La casa del faro");
+    expect(text).toContain("Ana Ruiz");
+    expect(text).toContain("Saturnino encendió la luz");
+    expect(text).toContain("Ciudad Real");
+    expect(text).not.toContain("Cabecera oculta");
+    expect(text).not.toContain("color: red");
+    // En el zip están en orden alfabético (dos, uno, cap tres); se lee el del spine.
+    expect(text.indexOf("Capítulo uno")).toBeLessThan(text.indexOf("Capítulo dos"));
+    expect(text.indexOf("Capítulo dos")).toBeLessThan(text.indexOf("Capítulo tres"));
+    expect(text).toContain("tormenta");
+  });
+
+  it("lee un .rtf con tildes, Unicode y tablas, sin los destinos ocultos", async () => {
+    const text = (await extractText(fixture("nota.rtf")))!;
+    expect(text).toContain("Adelaida Marín");
+    expect(text).toContain("Pepito Pérez ganó € 500 en Ciudad Real");
+    expect(text).toContain("negrita");
+    expect(text).toContain("ñandu");
+    expect(text).toMatch(/Producto\tCantidad/);
+    expect(text).toMatch(/Licencias\t42/);
+    expect(text).toContain("Texto final del documento");
+    for (const hidden of ["Arial", "Titulo secreto", "Escritor oculto", "colortbl", "rtf1"]) expect(text).not.toContain(hidden);
+  });
+
+  it("un .rtf que no lo es se ignora y un .epub roto no tumba nada", async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "hojea-rtf-"));
+    try {
+      writeFileSync(join(dir, "falso.rtf"), "esto no es un rtf");
+      writeFileSync(join(dir, "roto.epub"), "no soy un zip");
+      expect(await extractText(join(dir, "falso.rtf"))).toBeNull();
+      await expect(extractText(join(dir, "roto.epub"))).rejects.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reconoce .epub y .rtf como formatos admitidos", () => {
+    expect(isSupported("libro.EPUB")).toBe(true);
+    expect(isSupported("nota.rtf")).toBe(true);
+  });
 });
