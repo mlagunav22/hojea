@@ -24,6 +24,19 @@
     <form id="search-form" class="search" role="search" autocomplete="off">
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
       <input id="q" type="search" placeholder="Busca dentro de tus documentos…  (pulsa / para escribir)" spellcheck="false" aria-label="Buscar en el contenido de tus documentos" autofocus>
+      <button id="help-btn" class="search-help" type="button" title="Ayuda de búsqueda" aria-label="Ayuda de búsqueda" aria-haspopup="true" aria-expanded="false" aria-controls="help-pop">?</button>
+      <div id="help-pop" class="popover help-pop" hidden>
+        <h3>Cómo buscar</h3>
+        <ul class="help-list">
+          <li><code>informe ventas</code><span>las dos palabras (Y)</span></li>
+          <li><code>"informe anual"</code><span>la frase exacta</span></li>
+          <li><code>gato OR perro</code><span>una u otra</span></li>
+          <li><code>informe -borrador</code><span>sin esa palabra</span></li>
+          <li><code>informe NOT borrador</code><span>igual que el guion</span></li>
+          <li><code>"informe anual" -borrador</code><span>frase sin esa palabra</span></li>
+        </ul>
+        <p class="help-note">OR y NOT van en mayúsculas. El Y se aplica antes que el OR: <code>a b OR c</code> es «(a y b) o c».</p>
+      </div>
     </form>
 
     <div class="top-actions">

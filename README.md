@@ -91,6 +91,20 @@ npm run hojea -- ui
 
 Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
 
+### Sintaxis de búsqueda
+
+| Escribes | Encuentra |
+| --- | --- |
+| `informe ventas` | documentos con las dos palabras |
+| `"informe anual"` | la frase exacta |
+| `gato OR perro` | documentos con una u otra (`OR` en mayúsculas) |
+| `informe -borrador` | con «informe» pero sin «borrador» |
+| `informe NOT borrador` | lo mismo que el guion (`NOT` en mayúsculas) |
+| `"informe anual" -borrador` | la frase, sin esa palabra |
+| `-"versión antigua"` | excluye una frase |
+
+El «y» se aplica antes que el «o»: `a b OR c` significa «(a y b) o c». Una búsqueda necesita al menos una palabra que sí deba aparecer; con solo exclusiones, Hojea te lo indica en lugar de devolver todo. La corrección de erratas sigue funcionando con los operadores. En la interfaz, el botón `?` junto al buscador enseña estos ejemplos.
+
 ### Vista previa
 
 Al seleccionar un archivo (con un clic, o con las flechas del teclado), el panel de la derecha muestra el texto que Hojea ha indexado de él, con tus palabras marcadas. Puedes saltar entre coincidencias con las flechas ▲ ▼ del panel (o con `Intro` y `Mayús+Intro` dentro del texto) y abrir el archivo o su carpeta desde ahí. Funciona igual con Word, Excel, PDF, correos, zips e imágenes leídas con OCR, y también con las palabras corregidas cuando hay una errata. En documentos muy largos se muestra la parte donde está la primera coincidencia. El botón de la barra superior oculta o muestra el panel, y se recuerda al cerrar; el ancho del panel de carpetas y del de vista previa se ajusta arrastrando las barras de separación.
@@ -215,6 +229,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Filtros por fecha, carpeta y tamaño
 - [x] Vista previa del documento dentro de la ventana
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
+- [x] Operadores de búsqueda: `OR`, `NOT` y `-palabra`
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
 
 ## Límites conocidos

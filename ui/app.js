@@ -43,6 +43,8 @@ const els = {
   q: $("q"),
   filtersBtn: $("filters-btn"),
   filtersPop: $("filters-pop"),
+  helpBtn: $("help-btn"),
+  helpPop: $("help-pop"),
   filtersCount: $("filters-count"),
   typeChips: $("type-chips"),
   fDate: $("f-date"),
@@ -330,6 +332,11 @@ function passesFilters(file) {
 function setFiltersOpen(open) {
   els.filtersPop.hidden = !open;
   els.filtersBtn.setAttribute("aria-expanded", String(open));
+}
+
+function setHelpOpen(open) {
+  els.helpPop.hidden = !open;
+  els.helpBtn.setAttribute("aria-expanded", String(open));
 }
 
 /* ---------- árbol de carpetas ---------- */
@@ -713,7 +720,8 @@ async function runSearch() {
         }, "link");
       }
       setSummary("", widen);
-      showEmpty("Sin resultados", [`No hay documentos con «${query}»${state.folder !== null && !state.scopeAll ? " en esta carpeta" : ""}.`, "Prueba con menos palabras o quita los filtros."]);
+      if (data.notice) showEmpty("Falta una palabra que buscar", [data.notice, "Ejemplo: informe -borrador"]);
+      else showEmpty("Sin resultados", [`No hay documentos con «${query}»${state.folder !== null && !state.scopeAll ? " en esta carpeta" : ""}.`, "Prueba con menos palabras o quita los filtros."]);
     }
   } catch (error) {
     if (error.name === "AbortError") return;
@@ -886,6 +894,7 @@ els.menu.addEventListener("keydown", (event) => {
 document.addEventListener("pointerdown", (event) => {
   if (!els.menu.hidden && !els.menu.contains(event.target)) closeMenu();
   if (!els.filtersPop.hidden && !els.filtersPop.contains(event.target) && !els.filtersBtn.contains(event.target)) setFiltersOpen(false);
+  if (!els.helpPop.hidden && !els.helpPop.contains(event.target) && !els.helpBtn.contains(event.target)) setHelpOpen(false);
 });
 els.rows.addEventListener("scroll", () => closeMenu());
 window.addEventListener("resize", () => closeMenu());
@@ -1287,6 +1296,7 @@ els.form.addEventListener("submit", (event) => {
 });
 els.q.addEventListener("input", scheduleSearch);
 els.filtersBtn.addEventListener("click", () => setFiltersOpen(els.filtersPop.hidden));
+els.helpBtn.addEventListener("click", () => setHelpOpen(els.helpPop.hidden));
 for (const select of [els.fDate, els.fSize]) select.addEventListener("change", filtersChanged);
 els.fClear.addEventListener("click", () => {
   state.filter = "all";
@@ -1331,7 +1341,10 @@ els.runDetected.addEventListener("click", () => {
 document.addEventListener("keydown", (event) => {
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
   if (event.key === "Escape") {
-    if (!els.filtersPop.hidden) {
+    if (!els.helpPop.hidden) {
+      setHelpOpen(false);
+      els.helpBtn.focus();
+    } else if (!els.filtersPop.hidden) {
       setFiltersOpen(false);
       els.filtersBtn.focus();
     } else if (document.activeElement === els.q && els.q.value) {
