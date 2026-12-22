@@ -12,6 +12,17 @@ import { INCLUDE_DEV_DIRS_KEY, includeDevDirs } from "../index/scanner.js";
 import { forgetFolder, indexFolder, type IndexReport } from "../index/indexer.js";
 import { BROWSE_SORTS, browseFolder, listRoots, type BrowseSort } from "../index/browse.js";
 import { previewDocument } from "../index/preview.js";
+import {
+  addSaved,
+  clearHistory,
+  deleteSaved,
+  historyEnabled,
+  listHistory,
+  listSaved,
+  recordHistory,
+  renameSaved,
+  setHistoryEnabled,
+} from "../index/saved.js";
 import { queryNotice, search, smartSearch, stats } from "../index/search.js";
 import { OPEN_MODES, systemOpen, type OpenMode } from "./open.js";
 
@@ -366,6 +377,43 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
       }
       setSetting(db, INCLUDE_DEV_DIRS_KEY, body.includeDevDirs ? "1" : "0");
       sendJson(res, 200, { includeDevDirs: body.includeDevDirs });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/searches") {
+      sendJson(res, 200, { saved: listSaved(db), history: listHistory(db), historyEnabled: historyEnabled(db) });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname.startsWith("/api/searches/")) {
+      const body = await readJson(req, res);
+      if (!body) return;
+      const action = url.pathname.slice("/api/searches/".length);
+      const bad = (): void => sendJson(res, 400, { error: "Petición no válida" });
+      if (action === "save") {
+        const saved = addSaved(db, body.name, body.spec);
+        if (saved) sendJson(res, 200, saved);
+        else bad();
+      } else if (action === "rename") {
+        if (renameSaved(db, body.id, body.name)) sendJson(res, 200, { ok: true });
+        else sendJson(res, 404, { error: "No existe esa búsqueda o el nombre no es válido" });
+      } else if (action === "delete") {
+        if (deleteSaved(db, body.id)) sendJson(res, 200, { ok: true });
+        else sendJson(res, 404, { error: "No existe esa búsqueda" });
+      } else if (action === "history") {
+        sendJson(res, 200, { recorded: recordHistory(db, body.spec) });
+      } else if (action === "history/clear") {
+        sendJson(res, 200, { removed: clearHistory(db) });
+      } else if (action === "history/enabled") {
+        if (typeof body.enabled !== "boolean") {
+          bad();
+          return;
+        }
+        setHistoryEnabled(db, body.enabled);
+        sendJson(res, 200, { historyEnabled: body.enabled });
+      } else {
+        sendJson(res, 404, { error: "No encontrado" });
+      }
       return;
     }
 

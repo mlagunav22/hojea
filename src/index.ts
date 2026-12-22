@@ -22,3 +22,4 @@ export { detectFolders, type DetectedFolder } from "./index/folders.js";
 export { parseDate, parseSize } from "./index/filters.js";
 export { previewDocument, type Preview } from "./index/preview.js";
 export { browseFolder, listRoots, type Browse, type FileEntry, type FolderEntry, type RootInfo } from "./index/browse.js";
+export * from "./index/saved.js";
