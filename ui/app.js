@@ -4,10 +4,11 @@ const token = document.querySelector('meta[name="hojea-token"]').content;
 
 const FILTERS = [
   { id: "all", label: "Todo", ext: [] },
-  { id: "word", label: "Word", ext: ["docx", "doc", "odt"] },
+  { id: "word", label: "Word", ext: ["docx", "doc", "odt", "rtf"] },
   { id: "excel", label: "Excel", ext: ["xlsx", "xls", "ods"] },
   { id: "powerpoint", label: "PowerPoint", ext: ["pptx", "ppt", "odp"] },
   { id: "pdf", label: "PDF", ext: ["pdf"] },
+  { id: "book", label: "Libros", ext: ["epub"] },
   { id: "mail", label: "Correo", ext: ["eml", "msg"] },
   { id: "archive", label: "Zip", ext: ["zip"] },
   { id: "image", label: "Imágenes", ext: ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"] },
@@ -15,7 +16,7 @@ const FILTERS = [
 ];
 
 const KIND_NAMES = {
-  word: "Word", excel: "Excel", powerpoint: "PowerPoint", pdf: "PDF", mail: "Correo",
+  word: "Word", excel: "Excel", powerpoint: "PowerPoint", pdf: "PDF", book: "Libro", mail: "Correo",
   archive: "Zip", image: "Imagen", text: "Texto",
 };
 
