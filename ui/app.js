@@ -89,6 +89,18 @@ const els = {
   closeIndex: $("close-index"),
   indexStatus: $("index-status"),
   indexProgress: $("index-progress"),
+  historyPop: $("history-pop"),
+  saveBtn: $("save-btn"),
+  savePop: $("save-pop"),
+  saveName: $("save-name"),
+  saveDetail: $("save-detail"),
+  saveOk: $("save-ok"),
+  saveCancel: $("save-cancel"),
+  savedSection: $("saved-section"),
+  savedList: $("saved-list"),
+  sHistory: $("s-history"),
+  sHistoryN: $("s-history-n"),
+  sHistoryClear: $("s-history-clear"),
   sProgress: $("s-progress"),
   roots: $("roots"),
   pvEmpty: $("pv-empty"),
@@ -676,8 +688,11 @@ function sortFolders(folders) {
   return sort.key === "name" && sort.desc ? sorted.reverse() : sorted;
 }
 
+let historyTimer = null;
+
 async function runSearch() {
   const query = els.q.value.trim();
+  clearTimeout(historyTimer);
   controller?.abort();
   if (!query) return loadBrowse();
   controller = new AbortController();
@@ -699,6 +714,8 @@ async function runSearch() {
     if (state.searchSort) items = sortItems(items, state.searchSort);
     state.items = items;
     renderItems();
+    // Una búsqueda con resultados que se queda un momento en pantalla pasa al historial.
+    if (items.length) historyTimer = setTimeout(recordSearch, 1800);
     if (items.length) {
       const fixes = (data.corrections ?? []).map((fix) => `«${fix.from}» → ${fix.to.map((word) => `«${word}»`).join(", ")}`);
       let widen;
@@ -898,6 +915,7 @@ document.addEventListener("pointerdown", (event) => {
   if (!els.menu.hidden && !els.menu.contains(event.target)) closeMenu();
   if (!els.filtersPop.hidden && !els.filtersPop.contains(event.target) && !els.filtersBtn.contains(event.target)) setFiltersOpen(false);
   if (!els.helpPop.hidden && !els.helpPop.contains(event.target) && !els.helpBtn.contains(event.target)) setHelpOpen(false);
+  if (!els.savePop.hidden && !els.savePop.contains(event.target) && !els.saveBtn.contains(event.target)) setSaveOpen(false);
 });
 els.rows.addEventListener("scroll", () => closeMenu());
 window.addEventListener("resize", () => closeMenu());
@@ -1277,6 +1295,7 @@ function openSettings() {
     .then((data) => (els.sDev.checked = Boolean(data.includeDevDirs)))
     .catch(() => {});
   renderSettingsRoots();
+  loadSearches();
   loadStats().then(loadAbout).catch(() => {});
   if (!els.settings.open) els.settings.showModal();
 }
@@ -1335,13 +1354,294 @@ els.sReindex.addEventListener("click", () => {
 armed(els.sClear, "Vaciar el índice", () => forgetRoots({ all: true }));
 els.sClose.addEventListener("click", () => els.settings.close());
 
+/* ---------- búsquedas guardadas e historial ---------- */
+
+const searches = { saved: [], history: [], historyEnabled: true };
+const BOOKMARK_PATH = "M7 4h10v16l-5-3.5L7 20z";
+const PENCIL_PATH = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4";
+const CROSS_PATH = "M6 6l12 12M18 6L6 18";
+
+function postJson(path, body) {
+  return api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function loadSearches() {
+  try {
+    Object.assign(searches, await api("/api/searches"));
+  } catch {
+    // Sin conexión con el servidor: se queda con lo que había.
+  }
+  renderSaved();
+  renderHistory();
+  renderHistorySetting();
+}
+
+/** La búsqueda tal y como está ahora en pantalla (consulta y filtros), o null si el buscador está vacío. */
+function currentSpec() {
+  const query = els.q.value.trim();
+  if (!query) return null;
+  return {
+    query,
+    type: state.filter,
+    date: els.fDate.value,
+    size: els.fSize.value,
+    folder: state.folder !== null && !state.scopeAll ? state.folder : null,
+  };
+}
+
+function specTags(spec) {
+  const tags = [];
+  const type = FILTERS.find((filter) => filter.id === spec.type);
+  if (type && type.id !== "all") tags.push(type.label);
+  const date = [...els.fDate.options].find((option) => option.value && option.value === spec.date);
+  if (date) tags.push(date.textContent);
+  const size = [...els.fSize.options].find((option) => option.value && option.value === spec.size);
+  if (size) tags.push(size.textContent);
+  if (spec.folder) tags.push(`en ${spec.folder.split(/[\\/]/).filter(Boolean).pop() ?? spec.folder}`);
+  return tags;
+}
+
+/** Vuelve a una búsqueda: pone la consulta y los filtros, y abre la carpeta si la había. */
+async function restoreSpec(spec) {
+  closeSearchPops();
+  els.q.value = spec.query;
+  state.filter = FILTERS.some((filter) => filter.id === spec.type) ? spec.type : "all";
+  els.fDate.value = [...els.fDate.options].some((option) => option.value === spec.date) ? spec.date : "";
+  els.fSize.value = [...els.fSize.options].some((option) => option.value === spec.size) ? spec.size : "";
+  renderTypeChips();
+  renderActiveFilters();
+  updateSaveButton();
+  const stillIndexed = spec.folder && state.roots.some((root) => spec.folder === root.path || spec.folder.startsWith(root.path));
+  await goFolder(stillIndexed ? spec.folder : null);
+  if (spec.folder && !stillIndexed) showToast("Esa carpeta ya no está indexada: se busca en todo el índice");
+  recordSearch();
+}
+
+function recordSearch() {
+  const spec = currentSpec();
+  if (!spec || !searches.historyEnabled) return;
+  postJson("/api/searches/history", { spec })
+    .then(loadSearches)
+    .catch(() => {});
+}
+
+/* historial: se enseña al hacer clic en el buscador vacío */
+
+function renderHistory() {
+  if (!searches.history.length) {
+    els.historyPop.replaceChildren();
+    hideHistory();
+    return;
+  }
+  const items = searches.history.map((spec) => {
+    const row = el("button", "history-item");
+    row.type = "button";
+    row.setAttribute("role", "option");
+    const tags = el("span", "history-tags");
+    tags.append(...specTags(spec).map((tag) => el("span", "", tag)));
+    row.append(el("span", "history-query", spec.query), tags);
+    row.addEventListener("click", () => restoreSpec(spec));
+    return row;
+  });
+  const foot = el("div", "history-foot");
+  foot.append(el("span", "", "Búsquedas recientes"), button("Borrar historial", clearHistoryNow, "link"));
+  els.historyPop.replaceChildren(...items, foot);
+}
+
+function showHistory() {
+  if (!searches.historyEnabled || !searches.history.length || els.q.value.trim()) return;
+  els.historyPop.hidden = false;
+}
+
+function hideHistory() {
+  els.historyPop.hidden = true;
+}
+
+async function clearHistoryNow() {
+  try {
+    await postJson("/api/searches/history/clear", {});
+    await loadSearches();
+    showToast("Historial borrado");
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+/* guardar la búsqueda actual */
+
+function updateSaveButton() {
+  const has = Boolean(els.q.value.trim());
+  els.saveBtn.hidden = !has;
+  if (!has) setSaveOpen(false);
+}
+
+function setSaveOpen(open) {
+  els.savePop.hidden = !open;
+  els.saveBtn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const spec = currentSpec();
+    if (!spec) return;
+    hideHistory();
+    els.saveName.value = spec.query.length > 60 ? `${spec.query.slice(0, 57)}…` : spec.query;
+    const tags = specTags(spec);
+    els.saveDetail.textContent = tags.length ? `Se guardan también los filtros: ${tags.join(" · ")}.` : "Se guarda la consulta; no hay filtros activos.";
+    els.saveName.focus();
+    els.saveName.select();
+  }
+}
+
+async function saveCurrentSearch() {
+  const spec = currentSpec();
+  const name = els.saveName.value.trim();
+  if (!spec) return;
+  if (!name) {
+    els.saveName.focus();
+    return;
+  }
+  try {
+    await postJson("/api/searches/save", { name, spec });
+    setSaveOpen(false);
+    await loadSearches();
+    showToast(`Búsqueda guardada: ${name}`);
+  } catch (error) {
+    els.saveDetail.textContent = error.message;
+  }
+}
+
+function closeSearchPops() {
+  hideHistory();
+  setSaveOpen(false);
+  setHelpOpen(false);
+}
+
+/* lista de guardadas en el panel izquierdo */
+
+function renderSaved() {
+  els.savedSection.hidden = !searches.saved.length;
+  els.savedList.replaceChildren(
+    ...searches.saved.map((item) => {
+      const row = el("li", "saved-item");
+      const open = el("button", "saved-open", item.name);
+      open.type = "button";
+      open.title = [item.query, ...specTags(item)].join(" · ");
+      open.addEventListener("click", () => restoreSpec(item));
+      const rename = el("button", "icon-btn small");
+      rename.type = "button";
+      rename.title = "Cambiar el nombre";
+      rename.setAttribute("aria-label", `Cambiar el nombre de ${item.name}`);
+      rename.append(icon(PENCIL_PATH));
+      rename.addEventListener("click", () => startRename(row, item));
+      const remove = el("button", "icon-btn small");
+      remove.type = "button";
+      remove.title = "Eliminar";
+      remove.setAttribute("aria-label", `Eliminar la búsqueda ${item.name}`);
+      remove.append(icon(CROSS_PATH));
+      remove.addEventListener("click", async () => {
+        try {
+          await postJson("/api/searches/delete", { id: item.id });
+          await loadSearches();
+          showToast("Búsqueda eliminada");
+        } catch (error) {
+          showToast(error.message);
+        }
+      });
+      row.append(open, rename, remove);
+      return row;
+    }),
+  );
+}
+
+function startRename(row, item) {
+  const input = el("input", "saved-rename");
+  input.type = "text";
+  input.value = item.name;
+  input.maxLength = 80;
+  input.setAttribute("aria-label", "Nuevo nombre");
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim();
+    if (save && name && name !== item.name) {
+      try {
+        await postJson("/api/searches/rename", { id: item.id, name });
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+    await loadSearches();
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
+  row.replaceChildren(input);
+  input.focus();
+  input.select();
+}
+
+/* ajustes del historial */
+
+function renderHistorySetting() {
+  els.sHistory.checked = searches.historyEnabled;
+  const count = searches.history.length;
+  els.sHistoryN.textContent = count ? `${count} búsqueda${count === 1 ? "" : "s"} guardada${count === 1 ? "" : "s"} en el historial.` : "El historial está vacío.";
+  els.sHistoryClear.disabled = !count;
+}
+
 /* ---------- eventos ---------- */
 
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(searchTimer);
   state.scopeAll = false;
+  hideHistory();
   refreshView();
+  recordSearch();
+});
+els.q.addEventListener("focus", showHistory);
+els.q.addEventListener("click", showHistory);
+els.q.addEventListener("input", () => {
+  updateSaveButton();
+  if (els.q.value.trim()) hideHistory();
+  else showHistory();
+});
+// El clic en la lista no debe quitarle el foco al buscador antes de que se registre.
+els.historyPop.addEventListener("pointerdown", (event) => event.preventDefault());
+els.form.addEventListener("focusout", (event) => {
+  if (!els.form.contains(event.relatedTarget)) hideHistory();
+});
+els.saveBtn.addEventListener("click", () => setSaveOpen(els.savePop.hidden));
+els.saveOk.addEventListener("click", saveCurrentSearch);
+els.saveCancel.addEventListener("click", () => {
+  setSaveOpen(false);
+  els.q.focus();
+});
+els.saveName.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    saveCurrentSearch();
+  }
+});
+els.sHistory.addEventListener("change", async () => {
+  const wanted = els.sHistory.checked;
+  try {
+    await postJson("/api/searches/history/enabled", { enabled: wanted });
+    await loadSearches();
+  } catch (error) {
+    els.sHistory.checked = !wanted;
+    setSettingsStatus(error.message, "error");
+  }
+});
+els.sHistoryClear.addEventListener("click", async () => {
+  await clearHistoryNow();
 });
 els.q.addEventListener("input", scheduleSearch);
 els.filtersBtn.addEventListener("click", () => setFiltersOpen(els.filtersPop.hidden));
@@ -1390,7 +1690,12 @@ els.runDetected.addEventListener("click", () => {
 document.addEventListener("keydown", (event) => {
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
   if (event.key === "Escape") {
-    if (!els.helpPop.hidden) {
+    if (!els.savePop.hidden) {
+      setSaveOpen(false);
+      els.saveBtn.focus();
+    } else if (!els.historyPop.hidden) {
+      hideHistory();
+    } else if (!els.helpPop.hidden) {
       setHelpOpen(false);
       els.helpBtn.focus();
     } else if (!els.filtersPop.hidden) {
@@ -1423,6 +1728,7 @@ els.togglePreview.setAttribute("aria-pressed", String(state.previewOn));
 renderTypeChips();
 renderActiveFilters();
 renderCrumbs();
+loadSearches();
 refreshAll().catch((error) => {
   setSummary(`No se pudo conectar con Hojea: ${error.message}`);
 });
