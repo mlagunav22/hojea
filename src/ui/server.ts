@@ -52,6 +52,12 @@ interface Progress {
   index: number;
   count: number;
   scanned: number;
+  added: number;
+  updated: number;
+  failed: number;
+  /** Archivo que se está procesando ahora mismo. */
+  current: string;
+  cancelling: boolean;
 }
 
 const STATIC_FILES: Record<string, { file: string; type: string }> = {
@@ -132,6 +138,7 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
   const token = randomBytes(24).toString("hex");
   let indexing = false;
   let progress: Progress | null = null;
+  let abort: AbortController | null = null;
   let allowedHosts = new Set<string>();
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -269,16 +276,37 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
         return;
       }
       indexing = true;
+      const controller = new AbortController();
+      abort = controller;
       const ocr = typeof body.ocr === "boolean" ? body.ocr : (options.ocr ?? false);
       try {
         const reports: IndexReport[] = [];
         for (const [index, target] of targets.entries()) {
-          progress = { folder: target, index: index + 1, count: targets.length, scanned: 0 };
-          const current = progress;
-          reports.push(await indexFolder(db, target, { ocr, onFile: () => void current.scanned++ }));
+          if (controller.signal.aborted) break;
+          const current: Progress = {
+            folder: target, index: index + 1, count: targets.length,
+            scanned: 0, added: 0, updated: 0, failed: 0, current: "", cancelling: false,
+          };
+          progress = current;
+          reports.push(
+            await indexFolder(db, target, {
+              ocr,
+              signal: controller.signal,
+              onStart: (path) => {
+                current.current = path;
+                current.cancelling = controller.signal.aborted;
+              },
+              onFile: (_path, status) => {
+                current.scanned++;
+                if (status === "added") current.added++;
+                else if (status === "updated") current.updated++;
+                else if (status === "failed") current.failed++;
+              },
+            }),
+          );
           options.onIndexed?.(target);
         }
-        const total = (key: Exclude<keyof IndexReport, "root">) => reports.reduce((sum, report) => sum + report[key], 0);
+        const total = (key: Exclude<keyof IndexReport, "root" | "cancelled">) => reports.reduce((sum, report) => sum + report[key], 0);
         sendJson(res, 200, {
           ...reports[0],
           root: targets.length === 1 ? reports[0].root : targets.join(", "),
@@ -288,12 +316,25 @@ export async function startUiServer(options: UiServerOptions): Promise<UiServer>
           unchanged: total("unchanged"),
           removed: total("removed"),
           failed: total("failed"),
+          cancelled: controller.signal.aborted,
           reports,
         });
       } finally {
         indexing = false;
         progress = null;
+        abort = null;
       }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/index/cancel") {
+      if (!indexing || !abort) {
+        sendJson(res, 409, { error: "No se está indexando nada" });
+        return;
+      }
+      abort.abort();
+      if (progress) progress.cancelling = true;
+      sendJson(res, 200, { cancelling: true });
       return;
     }
 

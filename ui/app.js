@@ -88,6 +88,8 @@ const els = {
   sClose: $("s-close"),
   closeIndex: $("close-index"),
   indexStatus: $("index-status"),
+  indexProgress: $("index-progress"),
+  sProgress: $("s-progress"),
   roots: $("roots"),
   pvEmpty: $("pv-empty"),
   pvBody: $("pv-body"),
@@ -1051,36 +1053,82 @@ function setBusy(busy) {
   els.runDetected.disabled = busy || !detectedFolders.length;
 }
 
-async function runIndexing(payload, ui = { say: setStatus, busy: setBusy }) {
+/** Barra de progreso con el avance y un botón para cancelar; vive dentro de `container`. */
+function createProgress(container) {
+  const bar = el("progress");
+  const text = el("p", "progress-text");
+  const stats = el("span");
+  const file = el("span", "progress-file");
+  text.append(stats, file);
+  const cancel = button("Cancelar", async () => {
+    cancel.disabled = true;
+    cancel.textContent = "Cancelando…";
+    try {
+      await api("/api/index/cancel", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    } catch {
+      // Si ya había terminado, no hay nada que cancelar.
+    }
+  }, "btn small ghost");
+  const row = el("div", "progress-row");
+  row.append(text, cancel);
+  container.replaceChildren(bar, row);
+  return {
+    update(info) {
+      container.hidden = false;
+      const where = info.count > 1 ? ` · carpeta ${info.index} de ${info.count}` : "";
+      stats.replaceChildren(
+        ...[
+          el("strong", "", `${number.format(info.scanned)} archivos revisados`),
+          document.createTextNode(` · ${number.format(info.added)} nuevos · ${number.format(info.updated)} actualizados${info.failed ? ` · ${number.format(info.failed)} con error` : ""}${where}`),
+        ],
+      );
+      file.textContent = info.cancelling ? "Cancelando… termino el archivo actual" : info.current ? `\u200E${info.current}` : "";
+      file.title = info.current || "";
+      cancel.disabled = info.cancelling;
+      cancel.textContent = info.cancelling ? "Cancelando…" : "Cancelar";
+    },
+    reset() {
+      cancel.disabled = false;
+      cancel.textContent = "Cancelar";
+    },
+    hide() {
+      container.hidden = true;
+    },
+  };
+}
+
+let indexProgress;
+let settingsProgress;
+
+async function runIndexing(payload, ui = { say: setStatus, busy: setBusy, progress: () => (indexProgress ??= createProgress(els.indexProgress)) }) {
+  const progress = ui.progress();
   ui.busy(true);
   ui.say("Indexando… puede tardar un poco si hay muchos archivos.");
+  progress.reset();
   const poll = setInterval(async () => {
     try {
       const info = await api("/api/stats");
-      if (info.progress) {
-        const where = info.progress.count > 1 ? ` (carpeta ${info.progress.index} de ${info.progress.count})` : "";
-        ui.say(`Indexando${where}: ${number.format(info.progress.scanned)} archivos revisados…`);
-      }
+      if (info.progress) progress.update(info.progress);
     } catch {
       // Si falla una consulta de progreso, la siguiente lo recupera.
     }
-  }, 700);
+  }, 500);
   try {
     const report = await api("/api/index", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...payload, ocr: els.ocr.checked }),
     });
-    ui.say(
-      `Listo: ${number.format(report.scanned)} archivos revisados, ${number.format(report.added)} nuevos, ${number.format(report.updated)} actualizados, ${report.failed} con error.`,
-      "ok",
-    );
+    const summary = `${number.format(report.scanned)} archivos revisados, ${number.format(report.added)} nuevos, ${number.format(report.updated)} actualizados, ${report.failed} con error.`;
+    if (report.cancelled) ui.say(`Cancelado: ${summary} Lo indexado se conserva; vuelve a indexar para continuar.`, "ok");
+    else ui.say(`Listo: ${summary}`, "ok");
     await refreshAll();
     await loadDetected();
   } catch (error) {
     ui.say(error.message, "error");
   } finally {
     clearInterval(poll);
+    progress.hide();
     ui.busy(false);
   }
 }
@@ -1180,7 +1228,7 @@ function renderSettingsRoots() {
   );
 }
 
-const settingsUi = { say: setSettingsStatus, busy: setSettingsBusy };
+const settingsUi = { say: setSettingsStatus, busy: setSettingsBusy, progress: () => (settingsProgress ??= createProgress(els.sProgress)) };
 
 async function forgetRoots(payload, message) {
   setSettingsBusy(true);

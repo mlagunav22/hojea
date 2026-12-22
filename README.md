@@ -91,6 +91,10 @@ npm run hojea -- ui
 
 Comandos: `index <carpeta...>`, `search <texto>`, `forget <carpeta>`, `stats`, `watch [carpeta...]`, `ui`. Opciones de búsqueda: `--since`, `--before`, `--in`, `--min-size`, `--max-size`. Otras opciones: `--auto` (indexa Documentos, Escritorio, Descargas y OneDrive si existen), `--db`, `--limit`, `--ext`, `--exact` (no corrige erratas), `--verbose`, `--port`, `--no-open`, `--no-watch`, `--ocr`.
 
+### Progreso y cancelar al indexar
+
+Mientras indexa, el diálogo (y el de Ajustes al reindexar) enseña una barra con los archivos revisados, los nuevos, los actualizados y los que han dado error, y el archivo que se está leyendo ahora. El botón **Cancelar** termina el archivo en curso y se detiene: cada archivo se guarda entero o no se toca, así que el índice nunca queda a medias, y no se borra nada de lo que aún no se había revisado. Al volver a indexar, sigue donde se quedó, porque solo procesa lo que falta o ha cambiado. En la línea de comandos hace lo mismo `Ctrl+C`.
+
 ### Sintaxis de búsqueda
 
 | Escribes | Encuentra |
@@ -231,6 +235,7 @@ Se sigue en el tablero de GitHub Projects del repositorio.
 - [x] Ventana de tres paneles tipo explorador de archivos: árbol de carpetas, lista ordenable, vista previa fija, menú de tres puntos y filtros en desplegable
 - [x] Operadores de búsqueda: `OR`, `NOT` y `-palabra`
 - [x] Libros `.epub` y documentos `.rtf`
+- [x] Barra de progreso y botón para cancelar al indexar
 - [x] Ajustes tras el engranaje: tema, densidad, OCR, reindexar y quitar carpetas, vaciar el índice y datos de la aplicación
 
 ## Límites conocidos
