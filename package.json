@@ -18,9 +18,9 @@
     "test": "vitest run",
     "hojea": "tsx src/cli.ts",
     "desktop": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win nsis",
-    "dist:linux": "npm run build && electron-builder --linux AppImage deb",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist": "npm run build && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb --publish never",
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "engines": {
     "node": ">=22"
